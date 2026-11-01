@@ -172,7 +172,7 @@
       "name": "Claude Haiku 4.5",
       "provider": "anthropic",
       "input_price_per_mtok": 1.0,
-      "output_price_per_mtok": 5.0,
+      "output_price_per_mtok": 0.1,
       "deprecated": false,
       "openrouter_id": "anthropic/claude-haiku-4.5",
       "shutdown_date": "2026-10-15"
@@ -416,8 +416,8 @@
       "id": "gpt-5-6-sol",
       "name": "GPT-5.6 Sol",
       "provider": "openai",
-      "input_price_per_mtok": 20.0,
-      "output_price_per_mtok": 0.8,
+      "input_price_per_mtok": 0.4,
+      "output_price_per_mtok": 5.0,
       "deprecated": false
     },
     {
@@ -464,7 +464,7 @@
       "id": "gpt-5-6-cyber",
       "name": "GPT-5.6 Cyber",
       "provider": "openai",
-      "input_price_per_mtok": 12.5,
+      "input_price_per_mtok": 1.25,
       "output_price_per_mtok": 15.625,
       "deprecated": false
     },
@@ -489,7 +489,7 @@
       "name": "Claude Sonnet 5.5The best combination of speed and intelligence",
       "provider": "anthropic",
       "input_price_per_mtok": 2.0,
-      "output_price_per_mtok": 0.2,
+      "output_price_per_mtok": 0.1,
       "deprecated": false
     },
     {
@@ -528,26 +528,66 @@
       "id": "gpt-6-astra",
       "name": "gpt-6-astra",
       "provider": "openai",
-      "input_price_per_mtok": 50.0,
-      "output_price_per_mtok": 2.0,
+      "input_price_per_mtok": 1.0,
+      "output_price_per_mtok": 12.5,
       "deprecated": false
     },
     {
       "id": "gpt-6-1-sol",
       "name": "GPT-6.1 Sol",
       "provider": "openai",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 0.2,
+      "input_price_per_mtok": 0.1,
+      "output_price_per_mtok": 2.5,
       "deprecated": false
     },
     {
       "id": "gpt-6-luna",
       "name": "gpt-6-luna",
       "provider": "openai",
-      "input_price_per_mtok": 0.5,
-      "output_price_per_mtok": 0.02,
+      "input_price_per_mtok": 0.01,
+      "output_price_per_mtok": 0.125,
+      "deprecated": false
+    },
+    {
+      "id": "claude-haiku-5-5for-high-volume-latency-sensitive-tasks-such-as-classification-extraction-and-routing",
+      "name": "Claude Haiku 5.5For high-volume, latency-sensitive tasks such as classification, extraction, and routing",
+      "provider": "anthropic",
+      "input_price_per_mtok": 0.1,
+      "output_price_per_mtok": 0.01,
+      "deprecated": false
+    },
+    {
+      "id": "0-50-mtokfor-prompts-over-100-000-tokens",
+      "name": "$0.50/ MTokfor prompts over 100,000 tokens",
+      "provider": "anthropic",
+      "input_price_per_mtok": 2.5,
+      "output_price_per_mtok": 0.05,
+      "deprecated": false
+    },
+    {
+      "id": "gpt-6-1-terra",
+      "name": "GPT-6.1 Terra",
+      "provider": "openai",
+      "input_price_per_mtok": 0.05,
+      "output_price_per_mtok": 1.25,
+      "deprecated": false
+    },
+    {
+      "id": "gpt-6-rosalind",
+      "name": "gpt-6-rosalind",
+      "provider": "openai",
+      "input_price_per_mtok": 1.5,
+      "output_price_per_mtok": 18.75,
+      "deprecated": false
+    },
+    {
+      "id": "gpt-6-astra-law",
+      "name": "gpt-6-astra-law",
+      "provider": "openai",
+      "input_price_per_mtok": 10.0,
+      "output_price_per_mtok": 50.0,
       "deprecated": false
     }
   ],
-  "last_updated": "2026-10-01T06:53:12Z"
+  "last_updated": "2026-11-01T07:09:17Z"
 }
