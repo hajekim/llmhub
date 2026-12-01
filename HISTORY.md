@@ -5,6 +5,109 @@
 
 ---
 
+## 2026-12-02 (수) 02:01 KST
+
+**실행 상태:** 성공  
+**이전 커밋:** `96c96654f5f65c8fb17682959a7d74ba01d06cc4` — 롤백: `git checkout 96c96654f5f65c8fb17682959a7d74ba01d06cc4 -- prices.json`  
+**수집 현황:** Anthropic 25개 · OpenAI 7개 · Google 0개 (총 71개)  
+**가격 변동:** 10건
+
+### 변동 내역
+
+| 모델 | 구분 | 이전 | 이후 | 변동률 |
+|------|------|-----:|-----:|-------:|
+| Claude Fable 5.2For demanding reasoning and long-horizon agentic work | 신규 | — | $8.000 / $0.200 | — |
+| Claude Mythos 5.2 | 신규 | — | $8.000 / $0.200 | — |
+| Claude Fable 5.1 | 신규 | — | $10.000 / $0.250 | — |
+| Claude Fable 5.2 | 신규 | — | $16.000 / $80.000 | — |
+| Claude Mythos 5.2 | 입력 | $8.000 | $16.000 | ↑100.0% |
+| Claude Mythos 5.2 | 출력 | $0.200 | $80.000 | ↑39900.0% |
+| GPT-6.2 Astra | 신규 | — | $0.400 / $10.000 | — |
+| GPT-6.2 Sol | 신규 | — | $0.100 / $2.500 | — |
+| GPT-6.1 Terra | 입력 | $0.050 | $0.025 | ↓50.0% |
+| GPT-6.1 Terra | 출력 | $1.250 | $0.625 | ↓50.0% |
+| gpt-6-luna | 입력 | $0.010 | $0.005 | ↓50.0% |
+| gpt-6-luna | 출력 | $0.125 | $0.062 | ↓50.0% |
+| GPT-6.2 Sol Healthcare | 신규 | — | $2.500 / $5.000 | — |
+
+### 전체 가격 스냅샷
+
+| 제공사 | 모델 | 입력 ($/MTok) | 출력 ($/MTok) | 비고 |
+|--------|------|-------------:|-------------:|------|
+| Anthropic | $0.50/ MTokfor prompts over 100,000 tokens | $2.500 | $0.050 |  |
+| Anthropic | Claude Fable 5 | $10.000 | $1.000 |  |
+| Anthropic | Claude Fable 5.1 | $10.000 | $0.250 |  |
+| Anthropic | Claude Fable 5.1For demanding reasoning and long-horizon agentic work | $10.000 | $0.250 |  |
+| Anthropic | Claude Fable 5.2 | $16.000 | $80.000 |  |
+| Anthropic | Claude Fable 5.2For demanding reasoning and long-horizon agentic work | $8.000 | $0.200 |  |
+| Anthropic | Claude Haiku 3 | $0.250 | $1.250 |  |
+| Anthropic | Claude Haiku 3.5 | $0.800 | $0.080 |  |
+| Anthropic | Claude Haiku 4.5 | $1.000 | $0.100 |  |
+| Anthropic | Claude Haiku 4.5The fastest model with near-frontier intelligence | $1.000 | $0.100 |  |
+| Anthropic | Claude Haiku 5.5For high-volume, latency-sensitive tasks such as classification, extraction, and routing | $0.100 | $0.010 |  |
+| Anthropic | Claude Mythos 5 (limited availability) | $10.000 | $50.000 |  |
+| Anthropic | Claude Mythos 5.1 | $10.000 | $0.250 |  |
+| Anthropic | Claude Mythos 5.2 | $16.000 | $80.000 |  |
+| Anthropic | Claude Mythos 5 | $10.000 | $1.000 |  |
+| Anthropic | Claude Opus 3 | $15.000 | $75.000 | deprecated |
+| Anthropic | Claude Opus 4 | $15.000 | $1.500 |  |
+| Anthropic | Claude Opus 4.1 | $15.000 | $1.500 |  |
+| Anthropic | Claude Opus 4.5 | $5.000 | $0.500 |  |
+| Anthropic | Claude Opus 4.6 | $5.000 | $0.500 |  |
+| Anthropic | Claude Opus 4.6 / Claude Opus 4.7 | $30.000 | $150.000 |  |
+| Anthropic | Claude Opus 4.7 | $5.000 | $0.500 |  |
+| Anthropic | Claude Opus 4.8 | $5.000 | $0.500 |  |
+| Anthropic | Claude Opus 5 | $5.000 | $0.500 |  |
+| Anthropic | Claude Opus 5 / Claude Opus 4.8 | $10.000 | $50.000 |  |
+| Anthropic | Claude Opus 5.5 | $8.000 | $40.000 |  |
+| Anthropic | Claude Opus 5.5For long-running agentic coding and knowledge work | $4.000 | $0.200 |  |
+| Anthropic | Claude Sonnet 3.7 | $3.000 | $15.000 | deprecated |
+| Anthropic | Claude Sonnet 4 | $3.000 | $0.300 |  |
+| Anthropic | Claude Sonnet 4.5 | $3.000 | $0.300 |  |
+| Anthropic | Claude Sonnet 4.6 | $3.000 | $0.300 |  |
+| Anthropic | Claude Sonnet 5 | $2.000 | $0.200 |  |
+| Anthropic | Claude Sonnet 5.5The best combination of speed and intelligence | $2.000 | $0.100 |  |
+| Anthropic | Claude Sonnet 5starting September 1, 2026 | $3.000 | $15.000 |  |
+| Anthropic | Claude Sonnet 5through August 31, 2026 | $2.000 | $10.000 |  |
+| Google | Gemini 2.0 Flash | $0.150 | $0.600 |  |
+| Google | Gemini 2.0 Flash Lite | $0.075 | $0.300 |  |
+| Google | Gemini 2.5 Flash | $0.300 | $2.500 |  |
+| Google | Gemini 2.5 Flash Lite | $0.100 | $0.400 |  |
+| Google | Gemini 2.5 Pro | $1.250 | $10.000 |  |
+| Google | Gemini 3 Flash Preview | $0.500 | $3.000 |  |
+| Google | Gemini 3 Pro Preview | $2.000 | $12.000 |  |
+| Google | Gemini 3.1 Flash Lite | $0.250 | $1.500 |  |
+| Google | Gemini 3.1 Pro Preview | $2.000 | $12.000 |  |
+| Google | Gemini 3.5 Flash | $1.500 | $9.000 |  |
+| Google | Gemini 3.5 Flash-Lite | $0.300 | $2.500 |  |
+| Google | Gemini 3.6 Flash | $1.500 | $7.500 |  |
+| Google | Gemini Omni Flash | $1.500 | $9.000 |  |
+| OpenAI | GPT-5.4 | $15.000 | $0.500 |  |
+| OpenAI | GPT-5.4 Mini | $0.750 | $4.500 |  |
+| OpenAI | GPT-5.4 Nano | $0.200 | $1.250 |  |
+| OpenAI | GPT-5.4 Pro | $60.000 | $270.000 |  |
+| OpenAI | GPT-5.5 | $30.000 | $1.000 |  |
+| OpenAI | GPT-5.5 Pro | $60.000 | $270.000 |  |
+| OpenAI | GPT-5.6 Cyber | $1.250 | $15.625 |  |
+| OpenAI | GPT-5.6 Luna | $1.200 | $0.040 |  |
+| OpenAI | GPT-5.6 Sol | $0.400 | $5.000 |  |
+| OpenAI | GPT-5.6 Terra | $12.000 | $0.400 |  |
+| OpenAI | GPT-6.1 Sol | $0.100 | $2.500 |  |
+| OpenAI | GPT-6.1 Terra | $0.025 | $0.625 |  |
+| OpenAI | GPT-6.2 Astra | $0.400 | $10.000 |  |
+| OpenAI | GPT-6.2 Sol | $0.100 | $2.500 |  |
+| OpenAI | GPT-6.2 Sol Healthcare | $2.500 | $5.000 |  |
+| OpenAI | gpt-6-astra | $1.000 | $12.500 |  |
+| OpenAI | gpt-6-astra-law | $10.000 | $50.000 |  |
+| OpenAI | gpt-6-luna | $0.005 | $0.062 |  |
+| OpenAI | gpt-6-rosalind | $1.500 | $18.750 |  |
+| xai | Grok 4.1 Fast | $0.200 | $0.500 |  |
+| xai | Grok 4.20 | $1.250 | $2.500 |  |
+| xai | Grok 4.20 Multi-Agent | $1.250 | $2.500 |  |
+| xai | Grok 4.3 | $1.250 | $2.500 |  |
+
+---
+
 ## 2026-11-01 (일) 16:09 KST
 
 **실행 상태:** 성공  
