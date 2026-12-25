@@ -35,7 +35,7 @@ LLM API 가격을 한눈에 비교하는 정적 웹사이트입니다.
 | 프로바이더 | 모델 계열 |
 |-----------|---------|
 | Anthropic | Claude Haiku · Sonnet · Opus (3~4.x) |
-| OpenAI | GPT-5.4 Nano · Mini · Codex · GPT-5.4 · 5.5 · Pro |
+| OpenAI | GPT-5.4 Nano · Mini · GPT-5.4 · 5.5 · Pro |
 | Google | Gemini 2.0 · 2.5 · 3 Flash / Pro |
 | xAI | Grok 4.1 Fast · 4.3 · 4.20 |
 
@@ -73,9 +73,9 @@ Azure 가격은 **Global** 기준.
 
 - **프론트엔드**: HTML · CSS · Vanilla JS
 - **차트**: [Chart.js](https://www.chartjs.org/)
-- **스타일**: [Tailwind CSS](https://tailwindcss.com/) · Dracula 테마 · Google Fonts (Google Sans, Roboto Mono)
+- **스타일**: 커스텀 CSS (Light/Dark) · Google Fonts (Inter, JetBrains Mono)
 - **배포**: GitHub Pages
-- **가격 업데이트**: GitHub Actions (주간 자동화)
+- **가격 업데이트**: GitHub Actions (월간 자동화)
 
 ---
 

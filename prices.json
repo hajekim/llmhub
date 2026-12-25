@@ -6,7 +6,7 @@
       "provider": "google",
       "input_price_per_mtok": 0.075,
       "output_price_per_mtok": 0.3,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "google/gemini-2.0-flash-lite-001",
       "shutdown_date": "2026-06-01"
     },
@@ -16,7 +16,7 @@
       "provider": "google",
       "input_price_per_mtok": 0.15,
       "output_price_per_mtok": 0.6,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "google/gemini-2.0-flash-001",
       "shutdown_date": "2026-06-01"
     },
@@ -26,7 +26,7 @@
       "provider": "google",
       "input_price_per_mtok": 0.1,
       "output_price_per_mtok": 0.4,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "google/gemini-2.5-flash-lite",
       "shutdown_date": "2026-10-16"
     },
@@ -45,7 +45,7 @@
       "provider": "google",
       "input_price_per_mtok": 0.3,
       "output_price_per_mtok": 2.5,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "google/gemini-2.5-flash",
       "shutdown_date": "2026-10-16"
     },
@@ -64,7 +64,7 @@
       "provider": "google",
       "input_price_per_mtok": 1.25,
       "output_price_per_mtok": 10.0,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "google/gemini-2.5-pro",
       "shutdown_date": "2026-10-16",
       "long_context": {
@@ -105,8 +105,8 @@
       "id": "gpt-5-4",
       "name": "GPT-5.4",
       "provider": "openai",
-      "input_price_per_mtok": 15.0,
-      "output_price_per_mtok": 0.5,
+      "input_price_per_mtok": 5.0,
+      "output_price_per_mtok": 22.5,
       "deprecated": false,
       "openrouter_id": "openai/gpt-5.4",
       "long_context": {
@@ -119,8 +119,8 @@
       "id": "gpt-5-5",
       "name": "GPT-5.5",
       "provider": "openai",
-      "input_price_per_mtok": 30.0,
-      "output_price_per_mtok": 1.0,
+      "input_price_per_mtok": 10.0,
+      "output_price_per_mtok": 45.0,
       "deprecated": false,
       "openrouter_id": "openai/gpt-5.5",
       "long_context": {
@@ -153,7 +153,7 @@
       "provider": "anthropic",
       "input_price_per_mtok": 0.25,
       "output_price_per_mtok": 1.25,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-3-haiku",
       "shutdown_date": "2026-04-20"
     },
@@ -162,8 +162,8 @@
       "name": "Claude Haiku 3.5",
       "provider": "anthropic",
       "input_price_per_mtok": 0.8,
-      "output_price_per_mtok": 0.08,
-      "deprecated": false,
+      "output_price_per_mtok": 4.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-3.5-haiku",
       "shutdown_date": "2026-02-19"
     },
@@ -172,8 +172,8 @@
       "name": "Claude Haiku 4.5",
       "provider": "anthropic",
       "input_price_per_mtok": 1.0,
-      "output_price_per_mtok": 0.1,
-      "deprecated": false,
+      "output_price_per_mtok": 5.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-haiku-4.5",
       "shutdown_date": "2026-10-15"
     },
@@ -182,8 +182,8 @@
       "name": "Claude Sonnet 4",
       "provider": "anthropic",
       "input_price_per_mtok": 3.0,
-      "output_price_per_mtok": 0.3,
-      "deprecated": false,
+      "output_price_per_mtok": 15.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-sonnet-4",
       "shutdown_date": "2026-06-15"
     },
@@ -192,8 +192,8 @@
       "name": "Claude Sonnet 4.5",
       "provider": "anthropic",
       "input_price_per_mtok": 3.0,
-      "output_price_per_mtok": 0.3,
-      "deprecated": false,
+      "output_price_per_mtok": 15.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-sonnet-4.5",
       "shutdown_date": "2026-09-29"
     },
@@ -202,7 +202,7 @@
       "name": "Claude Sonnet 4.6",
       "provider": "anthropic",
       "input_price_per_mtok": 3.0,
-      "output_price_per_mtok": 0.3,
+      "output_price_per_mtok": 15.0,
       "deprecated": false,
       "openrouter_id": "anthropic/claude-sonnet-4.6",
       "shutdown_date": "2027-02-17"
@@ -212,8 +212,8 @@
       "name": "Claude Opus 4.5",
       "provider": "anthropic",
       "input_price_per_mtok": 5.0,
-      "output_price_per_mtok": 0.5,
-      "deprecated": false,
+      "output_price_per_mtok": 25.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-opus-4.5",
       "shutdown_date": "2026-11-24"
     },
@@ -222,7 +222,7 @@
       "name": "Claude Opus 4.6",
       "provider": "anthropic",
       "input_price_per_mtok": 5.0,
-      "output_price_per_mtok": 0.5,
+      "output_price_per_mtok": 25.0,
       "deprecated": false,
       "openrouter_id": "anthropic/claude-opus-4.6",
       "shutdown_date": "2027-02-05"
@@ -232,7 +232,7 @@
       "name": "Claude Opus 4.7",
       "provider": "anthropic",
       "input_price_per_mtok": 5.0,
-      "output_price_per_mtok": 0.5,
+      "output_price_per_mtok": 25.0,
       "deprecated": false,
       "openrouter_id": "anthropic/claude-opus-4.7",
       "shutdown_date": "2027-04-16"
@@ -252,8 +252,8 @@
       "name": "Claude Opus 4",
       "provider": "anthropic",
       "input_price_per_mtok": 15.0,
-      "output_price_per_mtok": 1.5,
-      "deprecated": false,
+      "output_price_per_mtok": 75.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-opus-4",
       "shutdown_date": "2026-06-15"
     },
@@ -262,8 +262,8 @@
       "name": "Claude Opus 4.1",
       "provider": "anthropic",
       "input_price_per_mtok": 15.0,
-      "output_price_per_mtok": 1.5,
-      "deprecated": false,
+      "output_price_per_mtok": 75.0,
+      "deprecated": true,
       "openrouter_id": "anthropic/claude-opus-4.1",
       "shutdown_date": "2026-08-05"
     },
@@ -283,7 +283,7 @@
       "provider": "xai",
       "input_price_per_mtok": 0.2,
       "output_price_per_mtok": 0.5,
-      "deprecated": false,
+      "deprecated": true,
       "openrouter_id": "x-ai/grok-4.1-fast",
       "shutdown_date": "2026-05-15"
     },
@@ -341,267 +341,43 @@
       "deprecated": false
     },
     {
-      "id": "claude-opus-4-8",
-      "name": "Claude Opus 4.8",
-      "provider": "anthropic",
-      "input_price_per_mtok": 5.0,
-      "output_price_per_mtok": 0.5,
-      "deprecated": false
-    },
-    {
-      "id": "claude-opus-4-6-claude-opus-4-7",
-      "name": "Claude Opus 4.6 / Claude Opus 4.7",
-      "provider": "anthropic",
-      "input_price_per_mtok": 30.0,
-      "output_price_per_mtok": 150.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-fable-5",
-      "name": "Claude Fable 5",
-      "provider": "anthropic",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 1.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-mythos-5-limited-availability",
-      "name": "Claude Mythos 5 (limited availability)",
-      "provider": "anthropic",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 50.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-sonnet-5through-august-31-2026",
-      "name": "Claude Sonnet 5through August 31, 2026",
-      "provider": "anthropic",
-      "input_price_per_mtok": 2.0,
-      "output_price_per_mtok": 10.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-sonnet-5starting-september-1-2026",
-      "name": "Claude Sonnet 5starting September 1, 2026",
-      "provider": "anthropic",
-      "input_price_per_mtok": 3.0,
-      "output_price_per_mtok": 15.0,
-      "deprecated": false
-    },
-    {
-      "id": "gemini-omni-flash",
-      "name": "Gemini Omni Flash",
-      "provider": "google",
-      "input_price_per_mtok": 1.5,
-      "output_price_per_mtok": 9.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-opus-5",
-      "name": "Claude Opus 5",
-      "provider": "anthropic",
-      "input_price_per_mtok": 5.0,
-      "output_price_per_mtok": 0.5,
-      "deprecated": false
-    },
-    {
-      "id": "claude-opus-5-claude-opus-4-8",
-      "name": "Claude Opus 5 / Claude Opus 4.8",
-      "provider": "anthropic",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 50.0,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-5-6-sol",
-      "name": "GPT-5.6 Sol",
-      "provider": "openai",
-      "input_price_per_mtok": 0.4,
-      "output_price_per_mtok": 5.0,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-5-6-terra",
-      "name": "GPT-5.6 Terra",
-      "provider": "openai",
-      "input_price_per_mtok": 12.0,
-      "output_price_per_mtok": 0.4,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-5-6-luna",
-      "name": "GPT-5.6 Luna",
-      "provider": "openai",
-      "input_price_per_mtok": 1.2,
-      "output_price_per_mtok": 0.04,
-      "deprecated": false
-    },
-    {
-      "id": "gemini-3-6-flash",
-      "name": "Gemini 3.6 Flash",
-      "provider": "google",
-      "input_price_per_mtok": 1.5,
-      "output_price_per_mtok": 7.5,
-      "deprecated": false
-    },
-    {
-      "id": "gemini-3-5-flash-lite",
-      "name": "Gemini 3.5 Flash-Lite",
-      "provider": "google",
-      "input_price_per_mtok": 0.3,
-      "output_price_per_mtok": 2.5,
-      "deprecated": false
-    },
-    {
-      "id": "claude-sonnet-5",
-      "name": "Claude Sonnet 5",
-      "provider": "anthropic",
-      "input_price_per_mtok": 2.0,
-      "output_price_per_mtok": 0.2,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-5-6-cyber",
-      "name": "GPT-5.6 Cyber",
-      "provider": "openai",
-      "input_price_per_mtok": 1.25,
-      "output_price_per_mtok": 15.625,
-      "deprecated": false
-    },
-    {
-      "id": "claude-fable-5-1for-demanding-reasoning-and-long-horizon-agentic-work",
-      "name": "Claude Fable 5.1For demanding reasoning and long-horizon agentic work",
-      "provider": "anthropic",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 0.25,
-      "deprecated": false
-    },
-    {
-      "id": "claude-opus-5-5for-long-running-agentic-coding-and-knowledge-work",
-      "name": "Claude Opus 5.5For long-running agentic coding and knowledge work",
-      "provider": "anthropic",
-      "input_price_per_mtok": 4.0,
-      "output_price_per_mtok": 0.2,
-      "deprecated": false
-    },
-    {
-      "id": "claude-sonnet-5-5the-best-combination-of-speed-and-intelligence",
-      "name": "Claude Sonnet 5.5The best combination of speed and intelligence",
-      "provider": "anthropic",
-      "input_price_per_mtok": 2.0,
-      "output_price_per_mtok": 0.1,
-      "deprecated": false
-    },
-    {
-      "id": "claude-haiku-4-5the-fastest-model-with-near-frontier-intelligence",
-      "name": "Claude Haiku 4.5The fastest model with near-frontier intelligence",
-      "provider": "anthropic",
-      "input_price_per_mtok": 1.0,
-      "output_price_per_mtok": 0.1,
-      "deprecated": false
-    },
-    {
-      "id": "claude-mythos-5-1",
-      "name": "Claude Mythos 5.1\ue0a1",
-      "provider": "anthropic",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 0.25,
-      "deprecated": false
-    },
-    {
-      "id": "claude-mythos-5",
-      "name": "Claude Mythos 5\ue0a1",
-      "provider": "anthropic",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 1.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-opus-5-5",
-      "name": "Claude Opus 5.5",
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
       "provider": "anthropic",
       "input_price_per_mtok": 8.0,
       "output_price_per_mtok": 40.0,
       "deprecated": false
     },
     {
-      "id": "gpt-6-astra",
-      "name": "gpt-6-astra",
-      "provider": "openai",
-      "input_price_per_mtok": 1.0,
-      "output_price_per_mtok": 12.5,
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "provider": "anthropic",
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
       "deprecated": false
     },
     {
-      "id": "gpt-6-1-sol",
-      "name": "GPT-6.1 Sol",
-      "provider": "openai",
-      "input_price_per_mtok": 0.1,
-      "output_price_per_mtok": 2.5,
+      "id": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "input_price_per_mtok": 2.0,
+      "output_price_per_mtok": 10.0,
       "deprecated": false
     },
     {
-      "id": "gpt-6-luna",
-      "name": "gpt-6-luna",
-      "provider": "openai",
-      "input_price_per_mtok": 0.005,
-      "output_price_per_mtok": 0.0625,
-      "deprecated": false
-    },
-    {
-      "id": "claude-haiku-5-5for-high-volume-latency-sensitive-tasks-such-as-classification-extraction-and-routing",
-      "name": "Claude Haiku 5.5For high-volume, latency-sensitive tasks such as classification, extraction, and routing",
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
       "provider": "anthropic",
       "input_price_per_mtok": 0.1,
-      "output_price_per_mtok": 0.01,
-      "deprecated": false
-    },
-    {
-      "id": "0-50-mtokfor-prompts-over-100-000-tokens",
-      "name": "$0.50/ MTokfor prompts over 100,000 tokens",
-      "provider": "anthropic",
-      "input_price_per_mtok": 2.5,
-      "output_price_per_mtok": 0.05,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-6-1-terra",
-      "name": "GPT-6.1 Terra",
-      "provider": "openai",
-      "input_price_per_mtok": 0.025,
-      "output_price_per_mtok": 0.625,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-6-rosalind",
-      "name": "gpt-6-rosalind",
-      "provider": "openai",
-      "input_price_per_mtok": 1.5,
-      "output_price_per_mtok": 18.75,
-      "deprecated": false
-    },
-    {
-      "id": "gpt-6-astra-law",
-      "name": "gpt-6-astra-law",
-      "provider": "openai",
-      "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 50.0,
-      "deprecated": false
-    },
-    {
-      "id": "claude-fable-5-2for-demanding-reasoning-and-long-horizon-agentic-work",
-      "name": "Claude Fable 5.2For demanding reasoning and long-horizon agentic work",
-      "provider": "anthropic",
-      "input_price_per_mtok": 8.0,
-      "output_price_per_mtok": 0.2,
+      "output_price_per_mtok": 0.5,
       "deprecated": false
     },
     {
       "id": "claude-mythos-5-2",
-      "name": "Claude Mythos 5.2\ue0a1",
+      "name": "Claude Mythos 5.2",
       "provider": "anthropic",
-      "input_price_per_mtok": 16.0,
-      "output_price_per_mtok": 80.0,
+      "input_price_per_mtok": 8.0,
+      "output_price_per_mtok": 40.0,
       "deprecated": false
     },
     {
@@ -609,41 +385,205 @@
       "name": "Claude Fable 5.1",
       "provider": "anthropic",
       "input_price_per_mtok": 10.0,
-      "output_price_per_mtok": 0.25,
+      "output_price_per_mtok": 50.0,
       "deprecated": false
     },
     {
-      "id": "claude-fable-5-2",
-      "name": "Claude Fable 5.2",
+      "id": "claude-mythos-5-1",
+      "name": "Claude Mythos 5.1",
       "provider": "anthropic",
-      "input_price_per_mtok": 16.0,
-      "output_price_per_mtok": 80.0,
+      "input_price_per_mtok": 10.0,
+      "output_price_per_mtok": 50.0,
       "deprecated": false
     },
     {
-      "id": "gpt-6-2-astra",
-      "name": "GPT-6.2 Astra",
-      "provider": "openai",
-      "input_price_per_mtok": 0.4,
+      "id": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "provider": "anthropic",
+      "input_price_per_mtok": 10.0,
+      "output_price_per_mtok": 50.0,
+      "deprecated": false
+    },
+    {
+      "id": "claude-mythos-5",
+      "name": "Claude Mythos 5",
+      "provider": "anthropic",
+      "input_price_per_mtok": 10.0,
+      "output_price_per_mtok": 50.0,
+      "deprecated": false
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "provider": "anthropic",
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
+      "deprecated": false
+    },
+    {
+      "id": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "provider": "anthropic",
+      "input_price_per_mtok": 5.0,
+      "output_price_per_mtok": 25.0,
+      "deprecated": false
+    },
+    {
+      "id": "claude-opus-4-8",
+      "name": "Claude Opus 4.8",
+      "provider": "anthropic",
+      "input_price_per_mtok": 5.0,
+      "output_price_per_mtok": 25.0,
+      "deprecated": false
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "provider": "anthropic",
+      "input_price_per_mtok": 2.0,
       "output_price_per_mtok": 10.0,
       "deprecated": false
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "provider": "anthropic",
+      "input_price_per_mtok": 2.0,
+      "output_price_per_mtok": 10.0,
+      "deprecated": false
+    },
+    {
+      "id": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "openai",
+      "input_price_per_mtok": 8.0,
+      "output_price_per_mtok": 40.0,
+      "deprecated": false,
+      "long_context": {
+        "threshold_tokens": 272000,
+        "input_price_per_mtok": 16.0,
+        "output_price_per_mtok": 60.0
+      }
     },
     {
       "id": "gpt-6-2-sol",
       "name": "GPT-6.2 Sol",
       "provider": "openai",
+      "input_price_per_mtok": 2.0,
+      "output_price_per_mtok": 10.0,
+      "deprecated": false,
+      "long_context": {
+        "threshold_tokens": 272000,
+        "input_price_per_mtok": 4.0,
+        "output_price_per_mtok": 15.0
+      }
+    },
+    {
+      "id": "gpt-6-1-terra",
+      "name": "GPT-6.1 Terra",
+      "provider": "openai",
+      "input_price_per_mtok": 1.0,
+      "output_price_per_mtok": 5.0,
+      "deprecated": false,
+      "long_context": {
+        "threshold_tokens": 272000,
+        "input_price_per_mtok": 2.0,
+        "output_price_per_mtok": 7.5
+      }
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "openai",
       "input_price_per_mtok": 0.1,
-      "output_price_per_mtok": 2.5,
+      "output_price_per_mtok": 0.5,
+      "deprecated": false,
+      "long_context": {
+        "threshold_tokens": 272000,
+        "input_price_per_mtok": 0.2,
+        "output_price_per_mtok": 0.75
+      }
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "provider": "google",
+      "input_price_per_mtok": 3.0,
+      "output_price_per_mtok": 15.0,
       "deprecated": false
     },
     {
-      "id": "gpt-6-2-sol-healthcare",
-      "name": "GPT-6.2 Sol Healthcare",
-      "provider": "openai",
-      "input_price_per_mtok": 2.5,
-      "output_price_per_mtok": 5.0,
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "provider": "google",
+      "input_price_per_mtok": 1.5,
+      "output_price_per_mtok": 7.5,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "provider": "google",
+      "input_price_per_mtok": 1.5,
+      "output_price_per_mtok": 7.5,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "provider": "google",
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "provider": "google",
+      "input_price_per_mtok": 4.0,
+      "output_price_per_mtok": 20.0,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-titanium",
+      "name": "Gemini Titanium",
+      "provider": "google",
+      "input_price_per_mtok": 6.0,
+      "output_price_per_mtok": 30.0,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-3-8-flash",
+      "name": "Gemini 3.8 Flash",
+      "provider": "google",
+      "input_price_per_mtok": 0.75,
+      "output_price_per_mtok": 3.75,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-3-7-flash",
+      "name": "Gemini 3.7 Flash",
+      "provider": "google",
+      "input_price_per_mtok": 0.75,
+      "output_price_per_mtok": 3.75,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-3-6-flash",
+      "name": "Gemini 3.6 Flash",
+      "provider": "google",
+      "input_price_per_mtok": 0.75,
+      "output_price_per_mtok": 3.75,
+      "deprecated": false
+    },
+    {
+      "id": "gemini-3-5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
+      "provider": "google",
+      "input_price_per_mtok": 0.3,
+      "output_price_per_mtok": 2.5,
       "deprecated": false
     }
   ],
-  "last_updated": "2026-12-01T17:01:58Z"
+  "last_updated": "2026-12-25T06:08:21Z"
 }

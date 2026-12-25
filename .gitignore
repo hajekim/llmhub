@@ -1,5 +1,6 @@
 # ── 프로젝트 전용 ──
 .superpowers/
+price_changes.txt
 
 # ── Python ──
 __pycache__/

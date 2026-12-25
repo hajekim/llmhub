@@ -1,582 +1,1418 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem('llmhub-color-scheme');
+      if (s === 'light' || s === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (e) {}
+  </script>
   <title>LLMHub — LLM API 가격 비교</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    /* ── Dracula Dark ── */
-    :root, [data-theme="dark"] {
-      --page-bg:   #191a21;
-      --nav-bg:    #21222c;
-      --card-bg:   #282a36;
-      --input-bg:  #21222c;
-      --hover-bg:  #3a3c4e;
-      --border:    #44475a;
-      --fg:        #f8f8f2;
-      --comment:   #6272a4;
-      --cyan:      #8be9fd;
-      --green:     #50fa7b;
-      --orange:    #ffb86c;
-      --pink:      #ff79c6;
-      --purple:    #bd93f9;
-      --red:       #ff5555;
-      --yellow:    #f1fa8c;
-      --aws-col:   #ff9900;
-      --gcp-col:   #4dd0e1;
-      --azure-col: #4db8ff;
-      --shadow:    0 4px 16px rgba(0,0,0,.5), 0 1px 4px rgba(0,0,0,.3);
+    /* ── Design Tokens (Precision Developer Utility) ── */
+    :root {
+      color-scheme: light dark;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --bg-canvas:     light-dark(#f8fafc, #0b0f17);
+      --bg-surface:    light-dark(#ffffff, #111827);
+      --bg-subtle:     light-dark(#f1f5f9, #1a2234);
+      --bg-hover:      light-dark(#f1f5f9, #1f293d);
+      --border:        light-dark(#e2e8f0, #1f2937);
+      --border-strong: light-dark(#cbd5e1, #334155);
+
+      --text-primary:   light-dark(#0f172a, #f1f5f9);
+      --text-secondary: light-dark(#475569, #94a3b8);
+      --text-muted:     light-dark(#64748b, #64748b);
+
+      --accent:        light-dark(#2563eb, #60a5fa);
+      --accent-bg:     light-dark(rgba(37, 99, 235, 0.08), rgba(96, 165, 250, 0.14));
+      --accent-border: light-dark(rgba(37, 99, 235, 0.35), rgba(96, 165, 250, 0.4));
+
+      --best-fg:     light-dark(#047857, #34d399);
+      --best-bg:     light-dark(#ecfdf5, rgba(16, 185, 129, 0.14));
+      --best-border: light-dark(#a7f3d0, rgba(52, 211, 153, 0.35));
+
+      --warn-fg:     light-dark(#b45309, #fbbf24);
+      --warn-bg:     light-dark(#fffbeb, rgba(245, 158, 11, 0.14));
+      --warn-border: light-dark(#fde68a, rgba(251, 191, 36, 0.35));
+
+      --danger-fg:     light-dark(#b91c1c, #f87171);
+      --danger-bg:     light-dark(#fef2f2, rgba(239, 68, 68, 0.14));
+      --danger-border: light-dark(#fecaca, rgba(248, 113, 113, 0.35));
+
+      /* Provider & CSP Signal Dots */
+      --dot-anthropic: #d97757;
+      --dot-openai:    #10a37f;
+      --dot-google:    #4285f4;
+      --dot-xai:       light-dark(#1e293b, #e2e8f0);
+      --dot-aws:       #ff9900;
+      --dot-gcp:       #4285f4;
+      --dot-azure:     #0078d4;
+
+      /* Open Model Family Dots */
+      --dot-meta:     #0284c7;
+      --dot-mistral:  #f97316;
+      --dot-deepseek: #06b6d4;
+      --dot-qwen:     #8b5cf6;
+      --dot-gemma:    #22c55e;
+      --dot-grok:     light-dark(#1e293b, #e2e8f0);
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-pill: 9999px;
+      --nav-height: 52px;
     }
-    /* ── Dracula Light ── */
-    [data-theme="light"] {
-      --page-bg:   #f2f2f7;
-      --nav-bg:    #ffffff;
-      --card-bg:   #ffffff;
-      --input-bg:  #f2f2f7;
-      --hover-bg:  #e8e8f0;
-      --border:    #e0e0ea;
-      --fg:        #282a36;
-      --comment:   #6272a4;
-      --cyan:      #0097b2;
-      --green:     #1fa34a;
-      --orange:    #c46f00;
-      --pink:      #c0006a;
-      --purple:    #7c4dcc;
-      --red:       #d32f2f;
-      --yellow:    #8a7500;
-      --aws-col:   #c45c00;
-      --gcp-col:   #00838f;
-      --azure-col: #0067b8;
-      --shadow:    0 2px 8px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.08);
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
     }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Google Sans', -apple-system, sans-serif;
-      background: var(--page-bg);
-      color: var(--fg);
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
       min-height: 100vh;
-      transition: background .3s, color .3s;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    /* NAV */
-    nav {
-      background: var(--nav-bg);
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* ── Global Sticky Header ── */
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--nav-height);
+      background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      height: 58px;
-      position: sticky; top: 0; z-index: 10;
     }
-    .page-inner {
-      max-width: 1280px;
+
+    .container {
+      max-width: 1320px;
       margin: 0 auto;
-      width: 100%;
-      padding: 0 24px;
+      padding: 0 20px;
     }
-    nav .page-inner {
-      display: flex; align-items: center; justify-content: space-between; height: 100%;
-    }
-    .logo { font-size: 19px; font-weight: 700; color: var(--fg); letter-spacing: -.5px; }
-    .logo em { color: var(--purple); font-style: normal; }
-    .nav-right { display: flex; align-items: center; gap: 14px; }
-    .updated { font-size: 11px; color: var(--comment); }
-    .theme-btn {
-      background: var(--input-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 20px;
-      padding: 5px 14px;
-      cursor: pointer;
-      font-size: 12px; font-weight: 600;
-      color: var(--comment);
-      font-family: 'Google Sans', sans-serif;
-      transition: border-color .2s, color .2s;
-    }
-    .theme-btn:hover { border-color: var(--purple); color: var(--purple); }
-    /* LAYOUT */
-    .top-section {
-      display: grid;
-      grid-template-columns: 320px 1fr;
+
+    .topbar-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 16px;
-      padding: 20px 24px;
-      max-width: 1280px;
-      margin: 0 auto;
     }
-    @media (max-width: 768px) {
-      .top-section { grid-template-columns: 1fr; padding: 12px 16px; }
-      .card-input  { order: 1; }
-      .card-chart  { order: 2; }
-      .table-wrap  { padding: 0 16px 24px; }
-      nav .page-inner { padding: 0 16px; }
-      .tab-bar .page-inner { padding: 0 12px; }
-      .updated { display: none; }
-      .source-links { display: none !important; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
-    /* CARD */
-    .card {
-      background: var(--card-bg);
-      border-radius: 14px;
-      box-shadow: var(--shadow);
-      padding: 22px;
-      border: 1px solid var(--border);
-    }
-    .card-label {
-      font-size: 10px; font-weight: 700;
-      color: var(--comment);
-      text-transform: uppercase; letter-spacing: .1em;
-      margin-bottom: 14px;
-    }
-    /* INPUT FIELD */
-    .field { margin-bottom: 16px; }
-    .field-label {
-      font-size: 12px; color: var(--cyan);
-      margin-bottom: 6px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .field-count {
-      font-family: 'Roboto Mono', monospace;
-      font-size: 12px; font-weight: 500; color: var(--purple);
-      background: rgba(189,147,249,.12);
-      padding: 2px 8px; border-radius: 4px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      max-width: 68%; flex-shrink: 1; min-width: 0;
-    }
-    .field-input {
-      width: 100%;
-      background: var(--input-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 14px;
-      color: var(--fg);
+
+    .logo {
       font-size: 16px;
-      font-family: 'Roboto Mono', monospace;
-      transition: border-color .2s, box-shadow .2s;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
     }
-    .field-input:focus {
-      outline: none;
-      border-color: var(--purple);
-      box-shadow: 0 0 0 3px rgba(189,147,249,.15);
+
+    .logo em {
+      color: var(--accent);
+      font-style: normal;
     }
-    /* CONTEXT TOGGLE */
-    .ctx-toggle {
-      display: flex; gap: 0;
-      border: 1.5px solid var(--border);
-      border-radius: 8px; overflow: hidden;
-      margin-bottom: 6px;
-    }
-    .ctx-btn {
-      flex: 1; padding: 8px;
-      background: var(--input-bg); color: var(--comment);
-      border: none; font-family: 'Google Sans', sans-serif;
-      font-size: 12px; font-weight: 600; cursor: pointer;
-      transition: background .15s, color .15s;
-    }
-    .ctx-btn.active { background: var(--purple); color: #fff; }
-    /* CHIPS */
-    .chip-row { display: flex; gap: 7px; flex-wrap: wrap; }
-    .chip {
-      padding: 5px 12px; border-radius: 20px;
-      font-size: 11px; font-weight: 700;
-      border: 1.5px solid; cursor: pointer;
-      transition: opacity .2s, filter .2s; user-select: none;
-    }
-    .chip.chip-off { opacity: .5; filter: grayscale(50%); }
-    /* Deprecated chip: red/warning tint when active (showing deprecated) */
-    .chip-dep:not(.chip-off) {
-      background: rgba(255,85,85,.15);
-      color: var(--red);
-      border-color: rgba(255,85,85,.5);
-    }
-    .chip-anthropic { background: rgba(189,147,249,.12); color: var(--purple); border-color: rgba(189,147,249,.4); }
-    .chip-openai    { background: rgba(139,233,253,.12); color: var(--cyan);   border-color: rgba(139,233,253,.4); }
-    .chip-google    { background: rgba(80,250,123,.12);  color: var(--green);  border-color: rgba(80,250,123,.4);  }
-    .chip-xai       { background: rgba(241,250,140,.12); color: var(--yellow); border-color: rgba(241,250,140,.4); }
-    .chip-aws       { background: rgba(255,153,0,.12);   color: var(--aws-col);   border-color: rgba(255,153,0,.4); }
-    .chip-gcp       { background: rgba(77,208,225,.12);  color: var(--gcp-col);   border-color: rgba(77,208,225,.4); }
-    .chip-azure     { background: rgba(77,184,255,.12);  color: var(--azure-col); border-color: rgba(77,184,255,.4); }
-    .chip-dep       { background: transparent; color: var(--comment); border-color: var(--border); }
-    /* CHART */
-    .card-chart { display: flex; flex-direction: column; }
-    .card-chart .chart-wrap { flex: 1; min-height: 160px; position: relative; }
-    /* TABLE */
-    .table-wrap { padding: 0 24px 32px; overflow-x: auto; max-width: 1280px; margin: 0 auto; }
-    .table-scroll { overflow-x: auto; }
-    .table-info {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 18px;
-      font-size: 12px; color: var(--comment);
-      margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .table-info strong { color: var(--fg); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    thead th {
-      padding: 9px 14px; text-align: left;
-      font-size: 10px; font-weight: 700;
-      color: var(--comment);
-      text-transform: uppercase; letter-spacing: .08em;
-      border-bottom: 2px solid var(--border);
-    }
-    thead th:nth-child(n+3) { text-align: right; }
-    tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
-    tbody tr:hover { background: var(--hover-bg); }
-    td { padding: 11px 14px; vertical-align: middle; }
-    td:nth-child(n+3) { text-align: right; font-family: 'Roboto Mono', monospace; font-size: 12px; }
-    /* BADGES */
-    .badge {
-      display: inline-block; padding: 2px 7px;
-      border-radius: 4px; font-size: 10px; font-weight: 700; margin-left: 6px;
-    }
-    .badge-anthropic { background: rgba(189,147,249,.15); color: var(--purple); }
-    .badge-openai    { background: rgba(139,233,253,.15); color: var(--cyan);   }
-    .badge-google    { background: rgba(80,250,123,.15);  color: var(--green);  }
-    .badge-xai       { background: rgba(241,250,140,.15); color: var(--yellow); }
-    .badge-aws       { background: rgba(255,153,0,.15);   color: var(--aws-col);   }
-    .badge-gcp       { background: rgba(77,208,225,.15);  color: var(--gcp-col);   }
-    .badge-azure     { background: rgba(77,184,255,.15);  color: var(--azure-col); }
-    /* Open model family badges */
-    .badge-family-meta     { background: rgba(255,184,108,.15); color: var(--orange); }
-    .badge-family-mistral  { background: rgba(255,121,198,.15); color: var(--pink);   }
-    .badge-family-deepseek { background: rgba(139,233,253,.15); color: var(--cyan);   }
-    .badge-family-qwen     { background: rgba(189,147,249,.15); color: var(--purple); }
-    .badge-family-gemma    { background: rgba(80,250,123,.15);  color: var(--green);  }
-    .badge-family-grok     { background: rgba(241,250,140,.15); color: var(--yellow); }
-    .chip-family-meta     { background: rgba(255,184,108,.12); color: var(--orange); border-color: rgba(255,184,108,.4); }
-    .chip-family-mistral  { background: rgba(255,121,198,.12); color: var(--pink);   border-color: rgba(255,121,198,.4); }
-    .chip-family-deepseek { background: rgba(139,233,253,.12); color: var(--cyan);   border-color: rgba(139,233,253,.4); }
-    .chip-family-qwen     { background: rgba(189,147,249,.12); color: var(--purple); border-color: rgba(189,147,249,.4); }
-    .chip-family-gemma    { background: rgba(80,250,123,.12);  color: var(--green);  border-color: rgba(80,250,123,.4);  }
-    .chip-family-grok     { background: rgba(241,250,140,.12); color: var(--yellow); border-color: rgba(241,250,140,.4); }
-    .badge-dep       { background: rgba(98,114,164,.15);  color: var(--comment); font-size: 9px; }
-    .badge-long      { background: rgba(255,184,108,.15); color: var(--orange); font-size: 9px; }
-    /* CHAT BUTTON */
-    .chat-btn {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 4px;
+
+    .data-badge {
+      font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 600;
-      text-decoration: none;
-      background: rgba(139,233,253,.12);
-      color: var(--cyan);
-      border: 1px solid rgba(139,233,253,.3);
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
       white-space: nowrap;
-      transition: background .15s, border-color .15s;
     }
-    .chat-btn:hover { background: rgba(139,233,253,.25); border-color: var(--cyan); }
-    /* COST COLORS */
-    .c-muted  { color: var(--comment); }
-    .c-low    { color: var(--green);  font-weight: 700; }
-    .c-mid    { color: var(--yellow); font-weight: 700; }
-    .c-high   { color: var(--orange); font-weight: 700; }
-    /* RANK */
-    .rank { font-size: 13px; font-weight: 700; color: var(--comment); }
-    .r1 { color: var(--yellow); }
-    .r2 { color: #cbd5e1; }
-    .r3 { color: var(--orange); }
-    /* DEPRECATED ROW */
-    tr.dep-row { opacity: .5; }
-    /* SOURCE LINKS */
-    .source-links {
-      display: flex; align-items: center; gap: 10px;
-      margin-left: auto;
-      font-size: 11px; color: var(--comment);
+
+    /* Segmented Primary Navigation */
+    .seg-tabs {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 2px;
     }
-    .source-link {
-      padding: 3px 10px; border-radius: 12px;
-      font-size: 11px; font-weight: 700;
-      border: 1.5px solid; text-decoration: none;
-      transition: opacity .2s;
-    }
-    .source-link:hover { opacity: .75; }
-    .source-link-anthropic { background: rgba(189,147,249,.1); color: var(--purple); border-color: rgba(189,147,249,.4); }
-    .source-link-openai    { background: rgba(139,233,253,.1); color: var(--cyan);   border-color: rgba(139,233,253,.4); }
-    .source-link-google    { background: rgba(80,250,123,.1);  color: var(--green);  border-color: rgba(80,250,123,.4);  }
-    .source-link-xai       { background: rgba(241,250,140,.1); color: var(--yellow); border-color: rgba(241,250,140,.4); }
-    .source-link-aws       { background: rgba(255,153,0,.1);   color: var(--aws-col);   border-color: rgba(255,153,0,.4); }
-    .source-link-gcp       { background: rgba(77,208,225,.1);  color: var(--gcp-col);   border-color: rgba(77,208,225,.4); }
-    .source-link-azure     { background: rgba(77,184,255,.1);  color: var(--azure-col); border-color: rgba(77,184,255,.4); }
-    /* TAB BAR */
-    .tab-bar {
-      background: var(--nav-bg);
-      border-bottom: 1px solid var(--border);
-    }
-    .tab-bar .page-inner {
-      display: flex; align-items: center;
-    }
-    .tab-btn {
-      padding: 12px 20px;
-      background: none; border: none;
-      font-family: 'Google Sans', sans-serif;
-      font-size: 13px; font-weight: 600;
-      color: var(--comment);
+
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      border-bottom: 3px solid transparent;
-      margin-bottom: -1px;
-      transition: color .2s, border-color .2s;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
     }
-    .tab-btn:hover { color: var(--fg); }
-    .tab-btn.active { color: var(--purple); border-bottom-color: var(--purple); }
-    /* PRICE TABLE TAB */
+
+    .seg-tab:hover { color: var(--text-primary); }
+    .seg-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .btn-ghost:focus-visible,
+    .seg-tab:focus-visible,
+    .chip:focus-visible,
+    .ctx-btn:focus-visible,
+    .preset-btn:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* ── Main & Panels ── */
+    main {
+      padding: 16px 0 40px;
+    }
+
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    .price-table-wrap { padding: 20px 24px 32px; overflow-x: auto; max-width: 1280px; margin: 0 auto; }
-    .provider-group { margin-bottom: 32px; }
-    .provider-heading {
-      font-size: 12px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .1em;
-      padding: 8px 14px;
-      border-radius: 8px 8px 0 0;
-      margin-bottom: 0;
-    }
-    .provider-heading-anthropic { background: rgba(189,147,249,.15); color: var(--purple); }
-    .provider-heading-openai    { background: rgba(139,233,253,.15); color: var(--cyan);   }
-    .provider-heading-google    { background: rgba(80,250,123,.15);  color: var(--green);  }
-    .provider-heading-xai       { background: rgba(241,250,140,.15); color: var(--yellow); }
-    .price-ref-table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 13px; margin-bottom: 4px; }
-    .price-ref-table thead th {
-      padding: 9px 14px; text-align: left;
-      font-size: 10px; font-weight: 700; color: var(--comment);
-      text-transform: uppercase; letter-spacing: .08em;
-      border-bottom: 2px solid var(--border);
-      background: var(--card-bg);
-    }
-    .price-ref-table thead th:nth-child(n+2) { text-align: right; }
-    .price-ref-table tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
-    .price-ref-table tbody tr:hover { background: var(--hover-bg); }
-    .price-ref-table td { padding: 10px 14px; vertical-align: middle; }
-    .price-ref-table td:nth-child(n+2) { text-align: right; font-family: 'Roboto Mono', monospace; font-size: 12px; }
-    .long-ctx-note { font-size: 12px; color: var(--orange); display: block; margin-top: 1px; }
-    /* OPEN MODELS FAMILY HEADINGS */
-    .provider-heading-open-meta     { background: rgba(255,184,108,.15); color: var(--orange); }
-    .provider-heading-open-mistral  { background: rgba(255,121,198,.15); color: var(--pink);   }
-    .provider-heading-open-deepseek { background: rgba(139,233,253,.15); color: var(--cyan);   }
-    .provider-heading-open-qwen     { background: rgba(189,147,249,.15); color: var(--purple); }
-    .provider-heading-open-gemma    { background: rgba(80,250,123,.15);  color: var(--green);  }
-    .provider-heading-open-grok     { background: rgba(241,250,140,.15); color: var(--yellow); }
-    /* OPEN MODELS NESTED TABLE */
-    .open-models-table { width: 100%; min-width: 420px; border-collapse: collapse; font-size: 13px; margin-bottom: 4px; }
-    .open-models-table thead th {
-      padding: 9px 14px; text-align: left;
-      font-size: 10px; font-weight: 700; color: var(--comment);
-      text-transform: uppercase; letter-spacing: .08em;
-      border-bottom: 2px solid var(--border);
-      background: var(--card-bg);
-    }
-    .open-models-table thead th:nth-child(n+3) { text-align: right; }
-    .open-models-table tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
-    .open-models-table tbody tr:hover { background: var(--hover-bg); }
-    .open-models-table tbody tr.model-sep td { border-top: 2px solid var(--border); }
-    .open-models-table td { padding: 8px 14px; vertical-align: middle; }
-    .open-models-table td.model-name { font-weight: 500; vertical-align: middle; border-right: 1px solid var(--border); padding-right: 12px; }
-    .open-models-table td.price-cell { text-align: right; font-family: 'Roboto Mono', monospace; font-size: 12px; }
-    /* OPEN MODELS TABLE NOTE */
-    .open-models-note {
-      font-size: 11px; color: var(--comment);
-      background: var(--card-bg);
+
+    /* ── Unified Filter Toolbar ── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 16px;
-      margin-bottom: 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
     }
-    /* FOOTER */
+
+    .search-box {
+      position: relative;
+      flex: 1 1 200px;
+      max-width: 280px;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 28px 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .search-kbd {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 0 5px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toolbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* ── Provider / Family Dots & Chips ── */
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-anthropic { background: var(--dot-anthropic); }
+    .dot-openai    { background: var(--dot-openai); }
+    .dot-google    { background: var(--dot-google); }
+    .dot-xai       { background: var(--dot-xai); }
+    .dot-aws       { background: var(--dot-aws); }
+    .dot-gcp       { background: var(--dot-gcp); }
+    .dot-azure     { background: var(--dot-azure); }
+    .dot-meta      { background: var(--dot-meta); }
+    .dot-mistral   { background: var(--dot-mistral); }
+    .dot-deepseek  { background: var(--dot-deepseek); }
+    .dot-qwen      { background: var(--dot-qwen); }
+    .dot-gemma     { background: var(--dot-gemma); }
+    .dot-grok      { background: var(--dot-grok); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .chip:hover { background: var(--bg-subtle); }
+    .chip.chip-off {
+      opacity: 0.45;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    .chip-toggle-active {
+      border-color: var(--accent-border);
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    .chip-dep-active {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger-fg);
+    }
+
+    /* ── Surface Panels ── */
+    .surface {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* ── Calculator Layout (Left Rail + Right Canvas) ── */
+    .calc-layout {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .control-rail {
+      position: sticky;
+      top: calc(var(--nav-height) + 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preset-btn:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
+    .preset-btn.active { border-color: var(--accent-border); background: var(--accent-bg); }
+    .preset-name { font-size: 12px; font-weight: 600; }
+    .preset-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .field-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ctx-toggle {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .ctx-toggle.ctx-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .ctx-toggle.ctx-flex {
+      display: inline-flex;
+      width: auto;
+    }
+
+    .vol-quick {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .vol-btn {
+      height: 26px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .vol-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .vol-btn.active { border-color: var(--accent-border); background: var(--accent-bg); color: var(--accent); }
+
+    .total-summary-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .total-summary-box strong { color: var(--text-primary); }
+
+    /* Pin button & pinned rows */
+    .pin-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .pin-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .pin-btn.pinned {
+      border-color: var(--accent-border);
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    tr.is-pinned td { background: var(--accent-bg); }
+    tr.pin-divider td { border-bottom: 2px solid var(--accent-border); }
+
+    @keyframes row-flash {
+      0%   { background: var(--accent-bg); }
+      70%  { background: var(--accent-bg); }
+      100% { background: transparent; }
+    }
+    tr.row-highlight td { animation: row-flash 2s ease-out; }
+
+    /* Mobile collapsible calculator bar */
+    .mobile-calc-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 12px;
+    }
+
+    .mobile-calc-summary {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ctx-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ctx-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ── Right Canvas: KPI Strip + Chart + Table ── */
+    .results-canvas {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 4px;
+    }
+
+    .kpi-value.is-best { color: var(--best-fg); }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 190px;
+    }
+
+    .scatter-box {
+      position: relative;
+      height: 320px;
+    }
+
+    /* ── Data Tables (Sticky Header + Accessible Scroll Region) ── */
+    .table-region {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+
+    .table-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .table-meta-bar strong { color: var(--text-primary); }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table thead th.num { text-align: right; }
+
+    table.data-table tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    table.data-table tbody tr:last-child td { border-bottom: none; }
+    table.data-table tbody tr:hover td { background: var(--bg-hover); }
+
+    .model-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-height: 22px;
+    }
+
+    .model-line + .model-line { margin-top: 4px; }
+
+    .model-title {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .provider-tag {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* ── Semantic Badges ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-best {
+      background: var(--best-bg);
+      color: var(--best-fg);
+      border-color: var(--best-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border-color: var(--warn-border);
+    }
+
+    .badge-danger {
+      background: var(--danger-bg);
+      color: var(--danger-fg);
+      border-color: var(--danger-border);
+    }
+
+    .badge-muted {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .ratio-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .cost-total {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .cost-total.is-best { color: var(--best-fg); }
+    .cost-muted { color: var(--text-secondary); }
+
+    .rank-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .rank-num.is-top { color: var(--best-fg); }
+
+    .chat-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .chat-link:hover {
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    tr.is-deprecated td { opacity: 0.52; }
+
+    /* ── Alert Banner (Shutdown Imminent) ── */
+    .alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger-fg);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .alert-banner.visible { display: flex; }
+
+    .alert-banner button {
+      border: 1px solid var(--danger-border);
+      background: var(--bg-surface);
+      color: var(--danger-fg);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    /* ── Open Models Matrix ── */
+    .csp-cell {
+      text-align: right;
+      vertical-align: middle;
+      transition: background 0.15s;
+    }
+
+    .csp-cell.is-best {
+      background: var(--best-bg);
+    }
+
+    .csp-cell.is-na {
+      background: var(--bg-subtle);
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .csp-price {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .csp-cell.is-best .csp-price {
+      color: var(--best-fg);
+      font-weight: 600;
+    }
+
+    .csp-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .source-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .source-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .long-inline {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--warn-fg);
+      white-space: nowrap;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Footer ── */
     footer {
       border-top: 1px solid var(--border);
-      background: var(--nav-bg);
-      padding: 20px 0;
-      margin-top: 32px;
+      background: var(--bg-surface);
+      padding: 16px 0;
+      margin-top: 24px;
     }
-    footer .page-inner {
-      display: flex; align-items: center; justify-content: center; gap: 16px;
-      font-size: 12px; color: var(--comment);
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
     }
+
     .footer-link {
-      display: inline-flex; align-items: center; gap: 5px;
-      color: var(--comment); text-decoration: none;
-      transition: color .2s;
+      color: var(--text-secondary);
+      text-decoration: none;
     }
-    .footer-link:hover { color: var(--purple); }
-    .footer-sep { color: var(--border); }
+    .footer-link:hover { color: var(--accent); }
+
+    /* ── Responsive (<= 960px / <= 768px) ── */
+    @media (max-width: 960px) {
+      .calc-layout { grid-template-columns: 1fr; }
+      .control-rail { position: static; }
+    }
+
     @media (max-width: 768px) {
-      .tab-bar .page-inner { padding: 0 12px; }
-      .price-table-wrap { padding: 16px 16px 24px; }
+      header.topbar { height: auto; padding: 8px 0; }
+      .topbar-inner { flex-wrap: wrap; gap: 8px; }
+      .seg-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .seg-tab { text-align: center; padding: 7px 6px; }
+      .data-badge { display: none; }
+      .container { padding: 0 12px; }
+      .kpi-strip { grid-template-columns: 1fr; gap: 8px; }
+      .search-box { max-width: none; }
+      .toolbar-right { margin-left: 0; width: 100%; justify-content: space-between; }
+      .chip { height: 32px; }
+
+      /* Mobile collapsible calculator rail */
+      .mobile-calc-bar { display: flex; }
+      .control-rail.mobile-collapsed { display: none; }
+
+      /* Responsive Card Layout for API Pricing & Open Models tables */
+      .mobile-cards table.data-table,
+      .mobile-cards table.data-table tbody,
+      .mobile-cards table.data-table tr,
+      .mobile-cards table.data-table td {
+        display: block;
+        width: 100%;
+      }
+      .mobile-cards table.data-table thead { display: none; }
+      .mobile-cards table.data-table colgroup { display: none; }
+      .mobile-cards table.data-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+      }
+      .mobile-cards table.data-table tbody td {
+        border: none;
+        padding: 3px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: right;
+      }
+      .mobile-cards table.data-table tbody td:first-child {
+        justify-content: flex-start;
+        padding-bottom: 6px;
+        margin-bottom: 4px;
+        border-bottom: 1px dashed var(--border);
+      }
+      .mobile-cards table.data-table tbody td[data-label]::before {
+        content: attr(data-label);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        text-align: left;
+      }
+      .mobile-cards .csp-cell.is-na {
+        background: transparent;
+        text-align: right;
+      }
+      .mobile-cards .csp-cell.is-best {
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+      }
     }
   </style>
 </head>
 <body>
 
-<nav>
-  <div class="page-inner">
-    <div class="logo">LLM<em>Hub</em></div>
-    <div class="nav-right">
-      <span class="updated" id="last-updated">Updated: —</span>
-      <button class="theme-btn" id="theme-btn">☀️ Light</button>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <div class="brand">
+      <div class="logo">LLM<em>Hub</em></div>
+      <span class="data-badge" id="last-updated">Data: —</span>
+    </div>
+
+    <nav class="seg-tabs" aria-label="Primary views">
+      <button class="seg-tab active" id="tab-btn-calculator" type="button">Calculator</button>
+      <button class="seg-tab" id="tab-btn-prices" type="button">API Pricing</button>
+      <button class="seg-tab" id="tab-btn-open-models" type="button">Open Models</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="btn-ghost" id="share-btn" type="button" title="현재 필터·계산 상태 URL 복사">Share</button>
+      <button class="btn-ghost" id="theme-btn" type="button">Light</button>
     </div>
   </div>
-</nav>
+</header>
 
-<div class="tab-bar">
-  <div class="page-inner">
-    <button class="tab-btn active" id="tab-btn-calculator">계산기</button>
-    <button class="tab-btn" id="tab-btn-prices">API 가격</button>
-    <button class="tab-btn" id="tab-btn-open-models">오픈 모델</button>
-    <div class="source-links" id="source-links-direct" style="display:none">
-      <span>가격 출처</span>
-      <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener" class="source-link source-link-anthropic">Anthropic</a>
-      <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener" class="source-link source-link-openai">OpenAI</a>
-      <a href="https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing" target="_blank" rel="noopener" class="source-link source-link-google">Google</a>
-      <a href="https://docs.x.ai/developers/models" target="_blank" rel="noopener" class="source-link source-link-xai">xAI</a>
-    </div>
-    <div class="source-links" id="source-links-open" style="display:none">
-      <span>가격 출처</span>
-      <a href="https://aws.amazon.com/bedrock/pricing/" target="_blank" rel="noopener" class="source-link source-link-aws">AWS Bedrock</a>
-      <a href="https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing" target="_blank" rel="noopener" class="source-link source-link-gcp">GCP Model Garden</a>
-      <a href="https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/deepseek/#pricing" target="_blank" rel="noopener" class="source-link source-link-azure">Azure AI Foundry</a>
-    </div>
-  </div>
-</div>
+<main class="container">
 
-<div id="tab-calculator" class="tab-panel active">
-<div class="top-section">
-
-  <!-- 토큰 입력 카드 -->
-  <div class="card card-input">
-    <div class="card-label">토큰 입력</div>
-
-    <div class="field">
-      <div class="field-label">
-        Input Tokens
-        <span class="field-count" id="input-display">1,000,000</span>
+  <!-- ═══ TAB 1: CALCULATOR ═══ -->
+  <section id="tab-calculator" class="tab-panel active" aria-label="비용 계산기">
+    <div class="toolbar">
+      <div class="search-box">
+        <input class="search-input" id="calc-search" type="search" placeholder="모델·프로바이더 검색..." aria-label="모델 검색">
+        <span class="search-kbd">/</span>
       </div>
-      <input class="field-input" id="input-tokens" type="number" value="1000000" min="0">
-    </div>
-
-    <div class="field">
-      <div class="field-label">
-        Output Tokens
-        <span class="field-count" id="output-display">500,000</span>
+      <div class="toolbar-right">
+        <span class="result-count" id="calc-count">—</span>
+        <button class="btn-ghost" id="calc-reset" type="button">Reset</button>
       </div>
-      <input class="field-input" id="output-tokens" type="number" value="500000" min="0">
     </div>
 
-    <div class="card-label" style="margin-top:20px">컨텍스트 크기 (요청당)</div>
-    <div class="ctx-toggle">
-      <button class="ctx-btn active" id="ctx-short">● Short</button>
-      <button class="ctx-btn"        id="ctx-long">  Long</button>
-    </div>
-    <div style="font-size:10px;color:var(--comment);margin-bottom:18px">
-      Gemini &gt;200k / GPT &gt;272k 초과 시 Long 요금 적용
+    <div class="mobile-calc-bar" id="mobile-calc-bar">
+      <span class="mobile-calc-summary" id="mobile-calc-summary">1,000,000 in / 500,000 out</span>
+      <button class="btn-ghost" id="mobile-calc-toggle" type="button">Edit Inputs</button>
     </div>
 
-    <div class="card-label">프로바이더</div>
-    <div class="chip-row" id="provider-chips">
-      <span class="chip chip-anthropic" data-provider="anthropic">● Anthropic</span>
-      <span class="chip chip-openai"    data-provider="openai">● OpenAI</span>
-      <span class="chip chip-google"    data-provider="google">● Google</span>
-      <span class="chip chip-xai"       data-provider="xai">● xAI</span>
-      <span class="chip chip-dep chip-off" id="dep-chip">Deprecated 포함</span>
-    </div>
-    <div class="card-label" style="margin-top:16px">오픈 모델 (CSP)</div>
-    <div class="chip-row">
-      <span class="chip chip-aws"   data-provider="aws">● AWS Bedrock</span>
-      <span class="chip chip-gcp"   data-provider="gcp">● GCP Model Garden</span>
-      <span class="chip chip-azure" data-provider="azure">● Azure AI Foundry</span>
-    </div>
-    <div class="card-label" style="margin-top:16px">오픈 모델 (패밀리)</div>
-    <div class="chip-row">
-      <span class="chip chip-family-meta"     data-family="meta">● Meta</span>
-      <span class="chip chip-family-mistral"  data-family="mistral">● Mistral</span>
-      <span class="chip chip-family-deepseek" data-family="deepseek">● DeepSeek</span>
-      <span class="chip chip-family-qwen"     data-family="qwen">● Qwen</span>
-      <span class="chip chip-family-gemma"    data-family="gemma">● Gemma</span>
-      <span class="chip chip-family-grok"     data-family="grok">● Grok</span>
-    </div>
-  </div>
+    <div class="calc-layout">
+      <!-- Left Sticky Control Rail -->
+      <aside class="control-rail mobile-collapsed" id="control-rail">
+        <div class="surface">
+          <div class="section-label">워크로드 프리셋</div>
+          <div class="preset-grid" id="preset-grid">
+            <button class="preset-btn" type="button" data-in="1000" data-out="500">
+              <span class="preset-name">Chat QA</span>
+              <span class="preset-meta">1K in / 500 out</span>
+            </button>
+            <button class="preset-btn" type="button" data-in="12000" data-out="1000">
+              <span class="preset-name">RAG</span>
+              <span class="preset-meta">12K in / 1K out</span>
+            </button>
+            <button class="preset-btn" type="button" data-in="40000" data-out="4000">
+              <span class="preset-name">Code Agent</span>
+              <span class="preset-meta">40K in / 4K out</span>
+            </button>
+            <button class="preset-btn" type="button" data-in="250000" data-out="2000">
+              <span class="preset-name">Long Doc</span>
+              <span class="preset-meta">250K in / 2K out</span>
+            </button>
+          </div>
+        </div>
 
-  <!-- 차트 카드 -->
-  <div class="card card-chart">
-    <div class="card-label">Top 5 최저가 모델 — 총 비용 기준</div>
-    <div class="chart-wrap">
-      <canvas id="price-chart"></canvas>
+        <div class="surface">
+          <div class="section-label">
+            <span>토큰 입력</span>
+            <div class="ctx-toggle ctx-2" style="width:154px">
+              <button class="ctx-btn active" id="mode-req" type="button">Per Req</button>
+              <button class="ctx-btn" id="mode-raw" type="button">Raw Total</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="input-tokens" id="input-label">Input / Request</label>
+              <span class="field-count" id="input-display">12,000</span>
+            </div>
+            <input class="field-input" id="input-tokens" type="number" value="12000" min="0" step="1000">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="output-tokens" id="output-label">Output / Request</label>
+              <span class="field-count" id="output-display">1,000</span>
+            </div>
+            <input class="field-input" id="output-tokens" type="number" value="1000" min="0" step="500">
+          </div>
+
+          <div class="field" id="volume-field">
+            <div class="field-header">
+              <label for="request-count">Requests (Volume)</label>
+              <span class="field-count" id="volume-display">10,000</span>
+            </div>
+            <input class="field-input" id="request-count" type="number" value="10000" min="1" step="1000">
+            <div class="vol-quick">
+              <button class="vol-btn" type="button" data-vol="1000">1K</button>
+              <button class="vol-btn active" type="button" data-vol="10000">10K</button>
+              <button class="vol-btn" type="button" data-vol="100000">100K</button>
+              <button class="vol-btn" type="button" data-vol="1000000">1M</button>
+            </div>
+            <div class="total-summary-box" id="volume-total-box">
+              <span>Total Volume</span>
+              <strong id="volume-total-text">120.0M in / 10.0M out</strong>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:14px">
+            <div class="section-label" style="margin-bottom:6px">컨텍스트 구간</div>
+            <div class="ctx-toggle">
+              <button class="ctx-btn" id="ctx-short" type="button">Short</button>
+              <button class="ctx-btn active" id="ctx-auto" type="button">Auto</button>
+              <button class="ctx-btn" id="ctx-long" type="button">Long</button>
+            </div>
+            <div class="helper-text" id="ctx-helper">
+              Auto: 요청당 Input이 임계값(&gt;200K / &gt;272K) 초과 시 Long 단가 자동 적용
+            </div>
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="section-label">직접 API 프로바이더</div>
+          <div class="chip-wrap" id="provider-chips">
+            <button class="chip" type="button" data-provider="anthropic"><span class="dot dot-anthropic"></span>Anthropic</button>
+            <button class="chip" type="button" data-provider="openai"><span class="dot dot-openai"></span>OpenAI</button>
+            <button class="chip" type="button" data-provider="google"><span class="dot dot-google"></span>Google</button>
+            <button class="chip" type="button" data-provider="xai"><span class="dot dot-xai"></span>xAI</button>
+          </div>
+
+          <div class="section-label" style="margin-top:14px">오픈 모델 (CSP)</div>
+          <div class="chip-wrap">
+            <button class="chip chip-off" type="button" data-provider="aws"><span class="dot dot-aws"></span>AWS Bedrock</button>
+            <button class="chip chip-off" type="button" data-provider="gcp"><span class="dot dot-gcp"></span>GCP Vertex</button>
+            <button class="chip chip-off" type="button" data-provider="azure"><span class="dot dot-azure"></span>Azure Foundry</button>
+          </div>
+
+          <div class="section-label" style="margin-top:14px">오픈 모델 (패밀리)</div>
+          <div class="chip-wrap">
+            <button class="chip chip-off" type="button" data-family="meta"><span class="dot dot-meta"></span>Meta</button>
+            <button class="chip chip-off" type="button" data-family="mistral"><span class="dot dot-mistral"></span>Mistral</button>
+            <button class="chip chip-off" type="button" data-family="deepseek"><span class="dot dot-deepseek"></span>DeepSeek</button>
+            <button class="chip chip-off" type="button" data-family="qwen"><span class="dot dot-qwen"></span>Qwen</button>
+            <button class="chip chip-off" type="button" data-family="gemma"><span class="dot dot-gemma"></span>Gemma</button>
+            <button class="chip chip-off" type="button" data-family="grok"><span class="dot dot-grok"></span>Grok</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Live Results Canvas -->
+      <div class="results-canvas">
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <div class="kpi-label">Cheapest</div>
+            <div class="kpi-value is-best" id="kpi-cheapest">—</div>
+            <div class="kpi-sub" id="kpi-cheapest-model">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Median</div>
+            <div class="kpi-value" id="kpi-median">—</div>
+            <div class="kpi-sub" id="kpi-median-sub">표시된 모델 중앙값</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Price Spread</div>
+            <div class="kpi-value" id="kpi-spread">—</div>
+            <div class="kpi-sub" id="kpi-spread-sub">최저가 대비 최고가</div>
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="section-label">
+            <span id="bar-chart-title">Top 5 최저가 모델 — Input / Output 누적 비용</span>
+            <div class="ctx-toggle ctx-2" style="width:124px">
+              <button class="ctx-btn active" id="bar-scale-linear" type="button">Linear</button>
+              <button class="ctx-btn" id="bar-scale-log" type="button">Log</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="price-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="table-region" tabindex="0" role="region" aria-label="모델별 예상 비용 테이블">
+          <div class="table-meta-bar">
+            <span id="table-summary">—</span>
+            <span style="display:flex;align-items:center;gap:10px">
+              <span id="pinned-status" style="font-size:11px;color:var(--accent);font-weight:600"></span>
+              <span style="font-size:11px;font-weight:600;color:var(--text-secondary)">총 비용 오름차순 ↑</span>
+            </span>
+          </div>
+          <table class="data-table">
+            <colgroup>
+              <col style="width:38px">
+              <col style="width:36px">
+              <col style="width:auto">
+              <col style="width:104px">
+              <col style="width:104px">
+              <col style="width:110px">
+              <col style="width:76px">
+              <col style="width:56px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th title="최대 4개 모델 상단 고정 비교">Pin</th>
+                <th>#</th>
+                <th>Model</th>
+                <th class="num">Input</th>
+                <th class="num">Output</th>
+                <th class="num">Total</th>
+                <th class="num">vs Best</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="model-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
-</div>
+  <!-- ═══ TAB 2: API PRICING ═══ -->
+  <section id="tab-prices" class="tab-panel" aria-label="직접 API 가격표">
+    <div class="alert-banner" id="shutdown-banner">
+      <span id="shutdown-banner-text"></span>
+      <button type="button" id="shutdown-banner-btn">임박 모델만 보기</button>
+    </div>
 
-<!-- 테이블 -->
-<div class="table-wrap">
-  <div class="table-info">
-    <span id="table-summary"></span>
-    <span style="font-size:11px;font-weight:700;color:var(--purple)">총 비용 낮은 순 ↑</span>
-  </div>
-  <table>
-    <colgroup>
-      <col style="width:36px">
-      <col style="width:auto">
-      <col style="width:110px">
-      <col style="width:110px">
-      <col style="width:110px">
-      <col style="width:48px">
-    </colgroup>
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>모델</th>
-        <th>입력 비용</th>
-        <th>출력 비용</th>
-        <th>총 비용</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody id="model-tbody"></tbody>
-  </table>
-</div>
-</div>
+    <div class="toolbar">
+      <div class="search-box">
+        <input class="search-input" id="prices-search" type="search" placeholder="API 모델 검색..." aria-label="API 모델 검색">
+        <span class="search-kbd">/</span>
+      </div>
+      <div class="toolbar-group" id="prices-provider-chips">
+        <button class="chip" type="button" data-price-provider="anthropic"><span class="dot dot-anthropic"></span>Anthropic</button>
+        <button class="chip" type="button" data-price-provider="openai"><span class="dot dot-openai"></span>OpenAI</button>
+        <button class="chip" type="button" data-price-provider="google"><span class="dot dot-google"></span>Google</button>
+        <button class="chip" type="button" data-price-provider="xai"><span class="dot dot-xai"></span>xAI</button>
+      </div>
+      <div class="toolbar-right">
+        <button class="chip chip-off" id="prices-long-toggle" type="button">Long Context 단가</button>
+        <span class="result-count" id="prices-count">—</span>
+      </div>
+    </div>
 
-<div id="tab-prices" class="tab-panel">
-  <div class="price-table-wrap">
-    <div class="card" style="margin-bottom:20px">
-      <div class="card-label">모델 가격 포지셔닝 — 입력 vs 출력 (로그 스케일)</div>
-      <div style="position:relative;height:340px">
+    <div class="surface" style="margin-bottom:14px">
+      <div class="section-label">
+        <span>모델 가격 포지셔닝 — 입력 vs 출력 (점 클릭 시 하단 행 이동)</span>
+        <div class="ctx-toggle ctx-2" style="width:124px">
+          <button class="ctx-btn active" id="scatter-scale-log" type="button">Log</button>
+          <button class="ctx-btn" id="scatter-scale-linear" type="button">Linear</button>
+        </div>
+      </div>
+      <div class="scatter-box">
         <canvas id="price-scatter-chart"></canvas>
       </div>
-      <div style="font-size:10px;color:var(--comment);margin-top:8px">
-        마우스를 올리면 모델명과 가격을 확인할 수 있습니다 · Deprecated 모델 제외
+    </div>
+
+    <div class="table-region mobile-cards" tabindex="0" role="region" aria-label="직접 API 단가표">
+      <table class="data-table">
+        <colgroup>
+          <col style="width:auto">
+          <col style="width:110px">
+          <col style="width:110px">
+          <col style="width:120px">
+          <col style="width:150px">
+          <col style="width:155px">
+          <col style="width:58px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="num">Input ($/MTok)</th>
+            <th class="num">Output ($/MTok)</th>
+            <th class="num">Blended (3:1)</th>
+            <th class="num">Long Context</th>
+            <th class="num">Shutdown</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="price-ref-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="source-strip">
+      <span>공식 가격 출처:</span>
+      <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-anthropic"></span>Anthropic</a>
+      <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-openai"></span>OpenAI</a>
+      <a href="https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-google"></span>Google</a>
+      <a href="https://docs.x.ai/developers/models" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-xai"></span>xAI</a>
+    </div>
+  </section>
+
+  <!-- ═══ TAB 3: OPEN MODELS (CSP MATRIX) ═══ -->
+  <section id="tab-open-models" class="tab-panel" aria-label="오픈 모델 CSP 비교">
+    <div class="toolbar">
+      <div class="search-box">
+        <input class="search-input" id="open-search" type="search" placeholder="오픈 모델·패밀리 검색..." aria-label="오픈 모델 검색">
+        <span class="search-kbd">/</span>
+      </div>
+      <div class="toolbar-group" id="open-family-chips">
+        <button class="chip" type="button" data-open-family="meta"><span class="dot dot-meta"></span>Meta</button>
+        <button class="chip" type="button" data-open-family="mistral"><span class="dot dot-mistral"></span>Mistral</button>
+        <button class="chip" type="button" data-open-family="deepseek"><span class="dot dot-deepseek"></span>DeepSeek</button>
+        <button class="chip" type="button" data-open-family="qwen"><span class="dot dot-qwen"></span>Qwen</button>
+        <button class="chip" type="button" data-open-family="gemma"><span class="dot dot-gemma"></span>Gemma</button>
+        <button class="chip" type="button" data-open-family="grok"><span class="dot dot-grok"></span>Grok</button>
+      </div>
+      <div class="toolbar-right">
+        <div class="ctx-toggle ctx-flex" aria-label="최저가 비교 기준">
+          <button class="ctx-btn active" type="button" data-best-by="blended">Blended 3:1</button>
+          <button class="ctx-btn" type="button" data-best-by="input">Input</button>
+          <button class="ctx-btn" type="button" data-best-by="output">Output</button>
+        </div>
+        <button class="chip chip-off" id="multi-csp-toggle" type="button">Multi-CSP only</button>
+        <span class="result-count" id="open-count">—</span>
       </div>
     </div>
-    <div id="price-ref-content"></div>
-  </div>
-</div>
 
-<div id="tab-open-models" class="tab-panel">
-  <div class="price-table-wrap">
-    <div class="open-models-note">
-      서버리스 엔드포인트(On-Demand) 기준 — AWS Bedrock, Google Cloud Vertex AI, Azure AI Foundry<br>
-      단위: $/MTok · 가격이 낮은 쪽은 <span style="color:var(--green);font-weight:700">초록색</span>으로 표시<br>
-      AWS 가격은 US East (N. Virginia) 기준 · Azure 가격은 Global 기준
+    <div class="table-region mobile-cards" tabindex="0" role="region" aria-label="오픈 모델 CSP 가격 비교 매트릭스">
+      <div class="table-meta-bar">
+        <span>서버리스 On-Demand 기준 ($/MTok · Input / Output) — AWS US East, Azure Global</span>
+        <span style="font-size:11px;color:var(--best-fg);font-weight:600">초록 셀 = 최저가 CSP</span>
+      </div>
+      <table class="data-table">
+        <colgroup>
+          <col style="width:auto">
+          <col style="width:170px">
+          <col style="width:170px">
+          <col style="width:170px">
+          <col style="width:130px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th class="num"><span class="dot dot-aws" style="margin-right:5px"></span>AWS Bedrock</th>
+            <th class="num"><span class="dot dot-gcp" style="margin-right:5px"></span>GCP Model Garden</th>
+            <th class="num"><span class="dot dot-azure" style="margin-right:5px"></span>Azure AI Foundry</th>
+            <th class="num">Best CSP</th>
+          </tr>
+        </thead>
+        <tbody id="open-models-tbody"></tbody>
+      </table>
     </div>
-    <div id="open-models-content"></div>
-  </div>
-</div>
+
+    <div class="source-strip">
+      <span>공식 가격 출처:</span>
+      <a href="https://aws.amazon.com/bedrock/pricing/" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-aws"></span>AWS Bedrock</a>
+      <a href="https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-gcp"></span>GCP Model Garden</a>
+      <a href="https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/deepseek/#pricing" target="_blank" rel="noopener" class="source-pill"><span class="dot dot-azure"></span>Azure AI Foundry</a>
+    </div>
+  </section>
+
+</main>
 
 <footer>
-  <div class="page-inner">
+  <div class="container footer-inner">
     <span>Made by Haje Kim · 2026</span>
-    <span class="footer-sep">·</span>
-    <a href="https://hajekim.github.io" target="_blank" rel="noopener" class="footer-link">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      hajekim.github.io
-    </a>
-    <span class="footer-sep">·</span>
-    <a href="https://www.linkedin.com/in/hajekim/" target="_blank" rel="noopener" class="footer-link">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-      LinkedIn
-    </a>
+    <span>·</span>
+    <a href="https://hajekim.github.io" target="_blank" rel="noopener" class="footer-link">hajekim.github.io</a>
+    <span>·</span>
+    <a href="https://www.linkedin.com/in/hajekim/" target="_blank" rel="noopener" class="footer-link">LinkedIn</a>
   </div>
 </footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="app.js"></script>
 </body>

@@ -41,12 +41,31 @@ def parse_price(text: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
+def _last_header_cells(table) -> list[str]:
+    """2단 헤더 테이블에서 실제 데이터 컬럼에 대응하는 마지막 헤더 행의 텍스트 목록 반환."""
+    thead = table.find("thead")
+    header_rows = thead.find_all("tr") if thead else [
+        tr for tr in table.find_all("tr") if tr.find_all("th") and not tr.find_all("td")
+    ]
+    if header_rows:
+        return [th.get_text(" ", strip=True).lower() for th in header_rows[-1].find_all("th")]
+    return [th.get_text(" ", strip=True).lower() for th in table.find_all("th")]
+
+
+def parse_short_long_cell(text: str) -> tuple[float | None, float | None]:
+    """'Short $8.00 Long $16.00' 또는 '$8.00'에서 (short_price, long_price) 추출."""
+    short_m = re.search(r"short[^$]*\$([0-9]+(?:\.[0-9]+)?)", text, re.IGNORECASE)
+    long_m = re.search(r"long[^$]*\$([0-9]+(?:\.[0-9]+)?)", text, re.IGNORECASE)
+    if short_m:
+        return float(short_m.group(1)), (float(long_m.group(1)) if long_m else None)
+    return parse_price(text), None
+
+
 def normalize_openai_name(raw: str) -> str:
-    """페이지 원본 이름을 표시용으로 변환. 'gpt-5.4-mini' → 'GPT-5.4 Mini'
-    이미 정규화된 이름('GPT-5.5')은 소문자 'gpt-'로 시작하지 않으므로 그대로 반환."""
+    """페이지 원본 이름을 표시용으로 변환. 'gpt-6.3-astra' → 'GPT-6.3 Astra', 'gpt-6-luna' → 'GPT-6 Luna'."""
     if not raw.startswith("gpt-"):
         return raw
-    m = re.match(r"(\d+\.\d+(?:\.\d+)?)(.*)", raw[4:])
+    m = re.match(r"(\d+(?:\.\d+)*)(.*)", raw[4:])
     if m:
         version, rest = m.group(1), m.group(2).lstrip("- ")
         return f"GPT-{version}" + (f" {rest.replace('-', ' ').title()}" if rest else "")
@@ -64,27 +83,34 @@ def scrape_anthropic() -> list[dict]:
         return []
 
     soup = BeautifulSoup(resp.text, "html.parser")
-    models_by_name: dict[str, dict] = {}  # 테이블이 여러 개여도 이름 기준 중복 제거
+    models_by_name: dict[str, dict] = {}
 
     for table in soup.find_all("table"):
-        headers = [th.get_text(strip=True) for th in table.find_all("th")]
-        if not any("Input" in h for h in headers):
+        headers = _last_header_cells(table)
+        input_col = next((i for i, h in enumerate(headers) if h == "input" or "base input" in h), None)
+        output_col = next((i for i, h in enumerate(headers) if h == "output" or "base output" in h), None)
+        if input_col is None or output_col is None:
             continue
-        for row in table.find_all("tr")[1:]:
-            cells = [td.get_text(strip=True) for td in row.find_all("td")]
-            if len(cells) < 3:
+
+        for row in table.find_all("tr"):
+            cells = [td.get_text(" ", strip=True) for td in row.find_all("td")]
+            if len(cells) <= max(input_col, output_col):
                 continue
-            raw = cells[0]
-            # "(deprecated)", "(retired, ...)" 등 퇴역 표기 제거 후 이름 정규화
-            name = re.sub(r"\s*\((?:deprecated|retired)[^)]*\)", "", raw, flags=re.IGNORECASE).strip()
-            if not name or name in models_by_name:
+            raw = re.sub(r"[\ue000-\uf8ff]+", "", cells[0]).strip()
+            if not raw.lower().startswith("claude"):
                 continue
-            deprecated = bool(re.search(r"\((?:deprecated|retired)", raw, re.IGNORECASE))
-            input_price = parse_price(cells[1])
-            output_price = parse_price(cells[-1])
+            # 모델명만 추출 (뒤에 붙는 설명 문장 제거: "Claude Opus 5.6 For long-running...")
+            m_name = re.match(r"^(Claude\s+[A-Za-z]+\s+\d+(?:\.\d+)?)", raw)
+            if not m_name:
+                continue
+            name = m_name.group(1).strip()
+            if name in models_by_name:
+                continue
+            deprecated = bool(re.search(r"(?:deprecated|retired)", raw, re.IGNORECASE))
+            input_price = parse_price(cells[input_col])
+            output_price = parse_price(cells[output_col])
             if input_price is None or output_price is None:
                 continue
-            # "Claude Opus 4.7" → "claude-opus-4-7" (claude- 이중 접두사 방지)
             model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
             models_by_name[name] = {
                 "id": model_id,
@@ -94,6 +120,8 @@ def scrape_anthropic() -> list[dict]:
                 "output_price_per_mtok": output_price,
                 "deprecated": deprecated,
             }
+        if models_by_name:
+            break  # 첫 번째 메인 가격 테이블만 사용
 
     models = list(models_by_name.values())
     print(f"[Anthropic] {len(models)} models")
@@ -101,7 +129,7 @@ def scrape_anthropic() -> list[dict]:
 
 
 def scrape_openai() -> list[dict]:
-    """OpenAI 가격 페이지에서 GPT·o 모델 파싱."""
+    """OpenAI 가격 페이지에서 표준(Standard) GPT·o 모델 파싱."""
     url = "https://developers.openai.com/api/docs/pricing"
     try:
         resp = requests.get(url, headers=HEADERS, timeout=20)
@@ -113,21 +141,21 @@ def scrape_openai() -> list[dict]:
     soup = BeautifulSoup(resp.text, "html.parser")
     models_by_name: dict[str, dict] = {}
 
-    SKIP_KEYWORDS = {"realtime", "audio", "image", "video", "sora", "transcribe", "tts", "whisper", "search"}
+    SKIP_KEYWORDS = {
+        "realtime", "audio", "image", "video", "sora", "transcribe",
+        "tts", "whisper", "search", "healthcare", "cyber",
+    }
 
     for table in soup.find_all("table"):
-        headers = [th.get_text(strip=True).lower() for th in table.find_all("th")]
+        all_headers = [th.get_text(" ", strip=True).lower() for th in table.find_all("th")]
+        headers = _last_header_cells(table)
         if not any("input" in h for h in headers) or not any("output" in h for h in headers):
             continue
-        # Training/fine-tuning 테이블 제외 (chat 모델 아님)
-        if any("training" in h for h in headers):
+        if any("training" in h or "modality" in h for h in all_headers):
             continue
 
-        # Short/Long Context 분리 테이블 감지
-        # 헤더: ['', 'short context', 'long context', 'model', 'input', 'cached input', 'output', ...]
-        # 데이터 셀: [name, sc_input, sc_cached, sc_output, lc_input, lc_cached, lc_output]
-        has_short_long = any("short context" in h for h in headers) and any("long context" in h for h in headers)
-
+        # 1) 구형 Short/Long Context 분리 컬럼 테이블
+        has_short_long = any("short context" in h for h in all_headers) and any("long context" in h for h in all_headers)
         if has_short_long:
             for row in table.find_all("tr")[1:]:
                 cells = [td.get_text(separator=" ", strip=True) for td in row.find_all("td")]
@@ -141,17 +169,19 @@ def scrape_openai() -> list[dict]:
                 name = normalize_openai_name(raw_name)
                 if name in models_by_name:
                     continue
-                # Long Context 가격 우선, 없으면 Short Context로 fallback
-                if len(cells) >= 7 and parse_price(cells[4]) is not None and parse_price(cells[6]) is not None:
-                    input_price  = parse_price(cells[4])
-                    output_price = parse_price(cells[6])
+                short_in = parse_price(cells[1])
+                short_out = parse_price(cells[3])
+                long_in = parse_price(cells[4]) if len(cells) >= 7 else None
+                long_out = parse_price(cells[6]) if len(cells) >= 7 else None
+
+                if short_in is not None and short_out is not None:
+                    input_price, output_price = short_in, short_out
+                elif long_in is not None and long_out is not None:
+                    input_price, output_price = long_in, long_out
                 else:
-                    input_price  = parse_price(cells[1])
-                    output_price = parse_price(cells[3])
-                if input_price is None or output_price is None:
                     continue
                 model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-                models_by_name[name] = {
+                entry = {
                     "id": model_id,
                     "name": name,
                     "provider": "openai",
@@ -159,20 +189,33 @@ def scrape_openai() -> list[dict]:
                     "output_price_per_mtok": output_price,
                     "deprecated": False,
                 }
+                if (
+                    short_in is not None
+                    and long_in is not None
+                    and long_out is not None
+                    and (abs(long_in - short_in) > 1e-9 or abs(long_out - short_out) > 1e-9)
+                ):
+                    entry["long_context"] = {
+                        "threshold_tokens": 272000,
+                        "input_price_per_mtok": long_in,
+                        "output_price_per_mtok": long_out,
+                    }
+                models_by_name[name] = entry
+            if models_by_name:
+                break
             continue
 
-        # 일반 테이블: 헤더에서 입력/출력 컬럼 위치 감지
-        input_col  = next((i for i, h in enumerate(headers) if "input"  in h), 1)
-        output_col = next((i for i, h in enumerate(headers) if "output" in h), 2)
+        # 2) 신형 테이블: 마지막 헤더 행에서 Input / Output 컬럼 인덱스 감지 (셀 내 "Short $X Long $Y" 지원)
+        input_col = next((i for i, h in enumerate(headers) if h == "input"), None)
+        output_col = next((i for i, h in enumerate(headers) if h == "output"), None)
+        if input_col is None or output_col is None:
+            continue
 
-        for row in table.find_all("tr")[1:]:
-            # separator=' ' 로 셀 내부 요소 사이에 공백 삽입 (예: "o4-mini\nwith data sharing" → 올바른 이름)
+        for row in table.find_all("tr"):
             cells = [td.get_text(separator=" ", strip=True) for td in row.find_all("td")]
             if len(cells) <= max(input_col, output_col):
                 continue
-
             raw_name = cells[0].strip()
-            # 버전 숫자 없는 이름은 섹션 헤더 등 비모델 행 (예: "Text", "Responses")
             if not raw_name or not any(c.isdigit() for c in raw_name):
                 continue
             if any(kw in raw_name.lower() for kw in SKIP_KEYWORDS):
@@ -181,29 +224,83 @@ def scrape_openai() -> list[dict]:
             if name in models_by_name:
                 continue
 
-            input_price  = parse_price(cells[input_col])
-            output_price = parse_price(cells[output_col])
-            if input_price is None or output_price is None:
+            short_in, long_in = parse_short_long_cell(cells[input_col])
+            short_out, long_out = parse_short_long_cell(cells[output_col])
+            if short_in is None or short_out is None:
                 continue
 
             model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-            models_by_name[name] = {
+            entry = {
                 "id": model_id,
                 "name": name,
                 "provider": "openai",
-                "input_price_per_mtok": input_price,
-                "output_price_per_mtok": output_price,
+                "input_price_per_mtok": short_in,
+                "output_price_per_mtok": short_out,
                 "deprecated": False,
             }
+            if (
+                long_in is not None
+                and long_out is not None
+                and (abs(long_in - short_in) > 1e-9 or abs(long_out - short_out) > 1e-9)
+            ):
+                entry["long_context"] = {
+                    "threshold_tokens": 272000,
+                    "input_price_per_mtok": long_in,
+                    "output_price_per_mtok": long_out,
+                }
+            models_by_name[name] = entry
+
+        if models_by_name:
+            break  # 첫 번째 Standard 테이블만 사용 (Priority/Flex/Batch 제외)
 
     models = list(models_by_name.values())
     print(f"[OpenAI] {len(models)} models")
     return models
 
 
-def scrape_google() -> list[dict]:
-    """Google 가격 페이지에서 Gemini 모델 파싱.
-    페이지 구조: 모델명 행(셀 1개) → Input/Output 타입 행(셀 여러 개) 반복."""
+def _is_google_row_active(raw_name: str, today) -> bool:
+    """'through <Month> <Day>, <Year>' 또는 'starting <Month> <Day>, <Year>' 조건이 현재 날짜에 유효한지 판별."""
+    m_through = re.search(r"through\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})", raw_name, re.IGNORECASE)
+    if m_through:
+        try:
+            dt = datetime.strptime(re.sub(r"\s+", " ", m_through.group(1)), "%B %d, %Y").date()
+            if today > dt:
+                return False
+        except ValueError:
+            pass
+
+    m_starting = re.search(r"starting\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})", raw_name, re.IGNORECASE)
+    if m_starting:
+        try:
+            dt = datetime.strptime(re.sub(r"\s+", " ", m_starting.group(1)), "%B %d, %Y").date()
+            if today < dt:
+                return False
+        except ValueError:
+            pass
+
+    return True
+
+
+def _normalize_google_name(raw_name: str) -> str:
+    """Google 가격표 모델명에서 날짜 조건, 각주(*), 중복 변형(Cyber Permissive 등)을 제거해 정규화."""
+    # 괄호 안의 날짜 조건 먼저 제거 (내부 쉼표 보호): "(Starting December 1, 2026)"
+    name = re.sub(r"\s*\((?:starting|through)[^)]*\)", "", raw_name, flags=re.IGNORECASE)
+    # 괄호 밖 날짜 조건 제거: "* through December 31, 2026", "Starting January 1, 2027"
+    name = re.sub(r"\s*\*?\s*(?:starting|through)\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}", "", name, flags=re.IGNORECASE)
+    # 쉼표로 묶인 복수 모델명 중 첫 번째 기본 모델만 사용
+    name = name.split(",")[0].strip()
+    # 각주 기호 및 하이픈 정규화 ("Flash-Lite" → "Flash Lite")
+    name = re.sub(r"[\*\[\]0-9]+$", lambda m: "" if "*" in m.group(0) or "[" in m.group(0) else m.group(0), name)
+    name = name.replace("*", "").replace("Flash-Lite", "Flash Lite")
+    return re.sub(r"\s+", " ", name).strip()
+
+
+def scrape_google(today=None) -> list[dict]:
+    """Google Cloud 가격 페이지에서 Gemini 표준(PayGo) 모델 파싱.
+    - Standard / Token-based 탭만 처리 (Priority, Flex/Batch, CodeMender 등 제외)
+    - Region 컬럼이 있으면 Global 행 우선 사용
+    - <=200K / >200K 컬럼이 있으면 long_context(200000) 함께 추출
+    - through / starting 날짜 조건이 있으면 today 기준 유효한 가격만 채택"""
     url = "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"
     try:
         resp = requests.get(url, headers=HEADERS, timeout=20)
@@ -212,69 +309,151 @@ def scrape_google() -> list[dict]:
         print(f"[WARN] Google fetch failed: {e}", file=sys.stderr)
         return []
 
+    if today is None:
+        today = datetime.now(timezone.utc).date()
+
     soup = BeautifulSoup(resp.text, "html.parser")
     models_by_name: dict[str, dict] = {}
-    SKIP_KEYWORDS = {"audio", "image", "grounding", "gemma", "live", "translate", "computer use"}
+
+    SKIP_KEYWORDS = {
+        "audio", "image", "grounding", "gemma", "live", "translate",
+        "computer use", "cyber", "tts", "transcribe", "embedding",
+        "robotics", "omni", "deep research", "decision", "nano banana",
+        "gemini 1.", "gemini er ",
+    }
+    SKIP_TAB_KEYWORDS = {"priority", "batch", "flex", "deferred", "off-peak"}
+    SKIP_HEADER_KEYWORDS = {"priority", "flex", "codemender", "alphaevolve", "storage", "128k", "feature", "request type"}
+
+    def commit_model(name: str | None, inp: float | None, out: float | None,
+                     long_in: float | None, long_out: float | None) -> None:
+        if not name or inp is None or out is None or name in models_by_name:
+            return
+        model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        entry: dict = {
+            "id": model_id,
+            "name": name,
+            "provider": "google",
+            "input_price_per_mtok": inp,
+            "output_price_per_mtok": out,
+            "deprecated": False,
+        }
+        if (
+            long_in is not None
+            and long_out is not None
+            and (abs(long_in - inp) > 1e-9 or abs(long_out - out) > 1e-9)
+        ):
+            entry["long_context"] = {
+                "threshold_tokens": 200000,
+                "input_price_per_mtok": long_in,
+                "output_price_per_mtok": long_out,
+            }
+        models_by_name[name] = entry
 
     for table in soup.find_all("table"):
-        headers = [th.get_text(strip=True).lower() for th in table.find_all("th")]
-        # Model/Type 구조 테이블만 처리 (Google 고유 형식)
+        headers = [th.get_text(" ", strip=True).lower() for th in table.find_all("th")]
         if not any("model" in h for h in headers) or not any("type" in h for h in headers):
+            continue
+        if any(any(kw in h for kw in SKIP_HEADER_KEYWORDS) for h in headers):
             continue
         if "gemini" not in table.get_text().lower():
             continue
 
+        # tabpanel 소속인 경우 Priority/Batch/Flex 탭 제외
+        tp = table.find_parent(attrs={"role": "tabpanel"})
+        if tp and tp.get("aria-labelledby"):
+            tab_el = soup.find(id=tp["aria-labelledby"])
+            tab_label = tab_el.get_text(" ", strip=True).lower() if tab_el else ""
+            if any(kw in tab_label for kw in SKIP_TAB_KEYWORDS):
+                continue
+
+        # 컬럼 인덱스 감지
+        type_col = next((i for i, h in enumerate(headers) if "type" in h), 1)
+        region_col = next((i for i, h in enumerate(headers) if "region" in h), None)
+        short_col = next(
+            (i for i, h in enumerate(headers)
+             if "price" in h and "cache" not in h and "batch" not in h and "> 200k" not in h and ">200k" not in h),
+            None,
+        )
+        long_col = next(
+            (i for i, h in enumerate(headers)
+             if "price" in h and "cache" not in h and ("> 200k" in h or ">200k" in h)),
+            None,
+        )
+        if short_col is None:
+            continue
+
         current_name: str | None = None
+        current_type: str = ""
         current_input: float | None = None
         current_output: float | None = None
+        current_long_in: float | None = None
+        current_long_out: float | None = None
 
         for row in table.find_all("tr")[1:]:
-            cells = [td.get_text(separator=" ", strip=True) for td in row.find_all("td")]
+            cells = [td.get_text(" ", strip=True) for td in row.find_all("td")]
             if not cells:
                 continue
 
-            if len(cells) == 1:
-                # 모델명 행: 직전 모델 저장 후 새 모델 시작
-                if current_name and current_input and current_output:
-                    if current_name not in models_by_name:
-                        model_id = re.sub(r"[^a-z0-9]+", "-", current_name.lower()).strip("-")
-                        models_by_name[current_name] = {
-                            "id": model_id,
-                            "name": current_name,
-                            "provider": "google",
-                            "input_price_per_mtok": current_input,
-                            "output_price_per_mtok": current_output,
-                            "deprecated": False,
-                        }
-                name = cells[0].strip()
-                if name.lower().startswith("gemini") and not any(kw in name.lower() for kw in SKIP_KEYWORDS):
-                    current_name = name
-                    current_input = None
-                    current_output = None
-                else:
-                    current_name = None
-            elif current_name and len(cells) >= 2:
-                row_type = cells[0].lower()
-                price = parse_price(cells[1])
-                if price is None:
-                    continue
-                # text input만 수집 (audio/image/video 제외)
-                if "input" in row_type and "text" in row_type and current_input is None:
-                    current_input = price
-                elif "text output" in row_type and current_output is None:
-                    current_output = price
+            raw_first = cells[0].strip()
+            # 구형(셀 1개 모델명 행)과 신형(셀 0번에 모델명, 후속 행은 빈 문자열) 모두 지원
+            if raw_first:
+                commit_model(current_name, current_input, current_output, current_long_in, current_long_out)
+                current_name = None
+                current_type = ""
+                current_input = current_output = current_long_in = current_long_out = None
 
-        # 마지막 모델 저장
-        if current_name and current_input and current_output and current_name not in models_by_name:
-            model_id = re.sub(r"[^a-z0-9]+", "-", current_name.lower()).strip("-")
-            models_by_name[current_name] = {
-                "id": model_id,
-                "name": current_name,
-                "provider": "google",
-                "input_price_per_mtok": current_input,
-                "output_price_per_mtok": current_output,
-                "deprecated": False,
-            }
+                if raw_first.lower().startswith("gemini") and _is_google_row_active(raw_first, today):
+                    norm = _normalize_google_name(raw_first)
+                    if norm.lower().startswith("gemini") and not any(kw in norm.lower() for kw in SKIP_KEYWORDS):
+                        current_name = norm
+
+                if len(cells) == 1:
+                    continue
+
+            if not current_name or len(cells) <= short_col:
+                continue
+
+            row_type = cells[type_col].lower() if len(cells) > type_col and cells[type_col] else current_type
+            if len(cells) > type_col and cells[type_col]:
+                current_type = row_type
+
+            # Region 컬럼이 있으면 Non-global 행은 Global이 없을 때만 fallback
+            region_val = cells[region_col].lower() if region_col is not None and len(cells) > region_col else "global"
+            is_non_global = "non-global" in region_val
+
+            price = parse_price(cells[short_col])
+            long_price = parse_price(cells[long_col]) if long_col is not None and len(cells) > long_col else None
+            if price is None:
+                continue
+
+            is_text_input = (
+                "input" in row_type
+                and "cached" not in row_type
+                and (
+                    "text" in row_type
+                    or not any(m in row_type for m in ("audio", "image", "video"))
+                )
+            )
+            is_text_output = (
+                "output" in row_type
+                and "text" in row_type
+                and "audio" not in row_type
+                and "image" not in row_type
+                and "video" not in row_type
+            )
+
+            if is_text_input and current_input is None:
+                if not is_non_global or current_input is None:
+                    current_input = price
+                    if long_price is not None:
+                        current_long_in = long_price
+            elif is_text_output and current_output is None:
+                if not is_non_global or current_output is None:
+                    current_output = price
+                    if long_price is not None:
+                        current_long_out = long_price
+
+        commit_model(current_name, current_input, current_output, current_long_in, current_long_out)
 
     models = list(models_by_name.values())
     if not models:
@@ -314,22 +493,38 @@ def merge(existing: dict, scraped: list[dict]) -> tuple[dict, list[str]]:
                 old_val = old.get(field)
                 new_val = m[field]
                 if old_val is not None and abs(old_val - new_val) > 1e-9:
-                    pct = (new_val - old_val) / old_val * 100
                     arrow = "↑" if new_val > old_val else "↓"
-                    diffs.append(f"{label} ${old_val:.3f}→${new_val:.3f} ({arrow}{abs(pct):.1f}%)")
+                    if old_val > 0:
+                        pct = (new_val - old_val) / old_val * 100
+                        diffs.append(f"{label} ${old_val:.3f}→${new_val:.3f} ({arrow}{abs(pct):.1f}%)")
+                    else:
+                        diffs.append(f"{label} ${old_val:.3f}→${new_val:.3f} ({arrow}new)")
             if diffs:
                 changes.append(f"  {m['name']}: {', '.join(diffs)}")
-            existing_map[matched_id].update({
+            update_fields = {
                 "id": m["id"],
                 "input_price_per_mtok":  m["input_price_per_mtok"],
                 "output_price_per_mtok": m["output_price_per_mtok"],
                 "deprecated": m["deprecated"],
-            })
+            }
+            if "long_context" in m:
+                existing_lc = old.get("long_context") or {}
+                update_fields["long_context"] = {
+                    "threshold_tokens": existing_lc.get("threshold_tokens", m["long_context"]["threshold_tokens"]),
+                    "input_price_per_mtok": m["long_context"]["input_price_per_mtok"],
+                    "output_price_per_mtok": m["long_context"]["output_price_per_mtok"],
+                }
+            existing_map[matched_id].update(update_fields)
         else:
             existing_map[m["id"]] = m
             changes.append(
                 f"  {m['name']} [신규] 입력 ${m['input_price_per_mtok']:.3f} / 출력 ${m['output_price_per_mtok']:.3f}"
             )
+
+    today_iso = datetime.now(timezone.utc).date().isoformat()
+    for m in existing_map.values():
+        if m.get("shutdown_date") and m["shutdown_date"] < today_iso:
+            m["deprecated"] = True
 
     return {"models": list(existing_map.values())}, changes
 

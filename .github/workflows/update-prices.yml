@@ -21,7 +21,10 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install requests beautifulsoup4
+        run: pip install requests beautifulsoup4 pytest
+
+      - name: Run scraper tests
+        run: pytest scripts/test_scraper.py -v
 
       - name: Scrape prices
         run: python scripts/scrape_prices.py
