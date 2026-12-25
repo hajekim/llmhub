@@ -1,9 +1,24 @@
-const STORAGE_THEME_KEY = 'llmhub-color-scheme';
-const MAX_PINNED = 4;
+import {
+  CSP_PROVIDERS,
+  DEFAULT_DIRECT_PROVIDERS,
+  MAX_PINNED,
+  OPEN_FAMILY_ORDER,
+  blended3to1,
+  calcMedian,
+  calcModelCost,
+  compareModelVersions,
+  daysUntil,
+  fmtCompactTokens,
+  fmtCost,
+  fmtPrice,
+  getEffectiveCacheReadPrice,
+  isModelRetired,
+  isTiedForBest,
+  rowsToMarkdown,
+} from './src/calc.js';
 
-const DEFAULT_DIRECT_PROVIDERS = ['anthropic', 'openai', 'google', 'xai'];
-const CSP_PROVIDERS = ['aws', 'gcp', 'azure'];
-const OPEN_FAMILY_ORDER = ['meta', 'mistral', 'deepseek', 'qwen', 'gemma', 'grok'];
+const STORAGE_THEME_KEY = 'llmhub-color-scheme';
+const TAB_ORDER = ['calculator', 'prices', 'open-models'];
 
 const PROVIDER_LABELS = {
   anthropic: 'Anthropic',
@@ -39,6 +54,8 @@ const state = {
   models: [],
   openModels: [],
   openModelsNormalized: [],
+  openDataDate: null,
+  openDataAgeDays: null,
 
   // Calculator state
   inputMode: 'req', // 'req' | 'raw'
@@ -46,6 +63,7 @@ const state = {
   outputTokens: 1_000,
   requestCount: 10_000,
   cacheHitRate: 0, // 0..90 (%)
+  batchMode: false,
   contextMode: 'auto', // 'short' | 'auto' | 'long'
   barScale: 'linear', // 'linear' | 'log'
   calcSort: { key: 'total', dir: 'asc' },
@@ -75,6 +93,9 @@ let chartInstance = null;
 let lastBarScale = null;
 let scatterInstance = null;
 let toastTimer = null;
+let lastCalcSorted = [];
+let lastPriceFiltered = [];
+let lastOpenFiltered = [];
 
 // ── Utilities ──
 
@@ -86,33 +107,8 @@ function sanitize(str) {
     .replace(/"/g, '&quot;');
 }
 
-function fmtCost(n) {
-  if (n >= 1_000_000_000) return '$' + (n / 1_000_000_000).toFixed(2) + 'B';
-  if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(2) + 'M';
-  if (n === 0) return '$0.000';
-  if (n < 0.001) return '$' + n.toExponential(2);
-  if (n >= 100) return '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return '$' + n.toFixed(3);
-}
-
-function fmtPrice(v) {
-  if (v == null) return '—';
-  return '$' + (v < 0.1 ? v.toFixed(3) : v.toFixed(2));
-}
-
 function fmtNum(n) {
   return n.toLocaleString();
-}
-
-function fmtCompactTokens(n) {
-  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
-  if (n >= 1_000) return (n / 1_000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
-  return String(n);
-}
-
-function blended3to1(inp, out) {
-  return (3 * inp + out) / 4;
 }
 
 function showToast(msg) {
@@ -122,44 +118,6 @@ function showToast(msg) {
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
-}
-
-function modelVersionKey(name) {
-  // Handle unnumbered Gemini 4-generation codenames (Helium, Titanium) alongside Gemini 4
-  if (/^gemini\s+(helium|titanium)/i.test(name)) return [4, 0];
-  const verMatch = name.match(/\d+(?:\.\d+)*/g);
-  if (!verMatch) return [0];
-  const base = verMatch[0].split('.').map(Number);
-  // Secondary numeric token (e.g. parameter size: Qwen3 235B vs 80B vs 32B)
-  const paramMatch = name.match(/(\d+(?:\.\d+)?)B\b/i);
-  if (paramMatch) base.push(parseFloat(paramMatch[1]));
-  return base;
-}
-
-function compareModelVersions(a, b) {
-  const va = modelVersionKey(a.name);
-  const vb = modelVersionKey(b.name);
-  for (let i = 0; i < Math.max(va.length, vb.length); i++) {
-    const diff = (vb[i] || 0) - (va[i] || 0);
-    if (diff !== 0) return diff;
-  }
-  return a.name.localeCompare(b.name);
-}
-
-function daysUntil(dateStr) {
-  if (!dateStr) return null;
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const [y, m, d] = dateStr.split('-').map(Number);
-  if (!y || !m || !d) return null;
-  const targetUtc = Date.UTC(y, m - 1, d);
-  return Math.round((targetUtc - todayUtc) / 86_400_000);
-}
-
-function isModelRetired(model) {
-  if (model.deprecated) return true;
-  const days = daysUntil(model.shutdown_date);
-  return days !== null && days < 0;
 }
 
 function hasChartJs() {
@@ -172,7 +130,7 @@ function showChartFallback(canvasId, message) {
   canvas.parentElement.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-secondary);font-size:12px">${sanitize(message)}</div>`;
 }
 
-// ── Color Scheme (Modern Web Guidance) ──
+// ── Color Scheme ──
 
 function getSystemScheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -189,11 +147,11 @@ function getChartPalette() {
   const isDark = getRenderedScheme() === 'dark';
   return isDark
     ? {
-        text: '#94a3b8',
+        text: '#cbd5e1',
         grid: 'rgba(148, 163, 184, 0.16)',
         inputBar: 'rgba(96, 165, 250, 0.85)',
         outputBar: 'rgba(52, 211, 153, 0.80)',
-        refLine: 'rgba(148, 163, 184, 0.38)',
+        refLine: 'rgba(148, 163, 184, 0.42)',
       }
     : {
         text: '#475569',
@@ -240,11 +198,8 @@ function toggleTheme() {
 function readUrlState() {
   const p = new URLSearchParams(window.location.search);
   const view = p.get('view');
-  if (view === 'calculator' || view === 'prices' || view === 'open-models') {
-    state.activeTab = view;
-  }
+  if (TAB_ORDER.includes(view)) state.activeTab = view;
 
-  // Calculator params
   const mode = p.get('mode');
   if (mode === 'req' || mode === 'raw') state.inputMode = mode;
 
@@ -256,6 +211,7 @@ function readUrlState() {
   if (!Number.isNaN(out) && out >= 0) state.outputTokens = out;
   if (!Number.isNaN(req) && req >= 1) state.requestCount = req;
   if (!Number.isNaN(cache) && cache >= 0 && cache <= 90) state.cacheHitRate = cache;
+  if (p.get('batch') === '1') state.batchMode = true;
 
   const ctx = p.get('ctx');
   if (ctx === 'short' || ctx === 'auto' || ctx === 'long') state.contextMode = ctx;
@@ -282,6 +238,9 @@ function readUrlState() {
   if (p.has('f')) {
     const validF = p.get('f').split(',').filter(v => v in OPEN_FAMILY_LABELS);
     state.activeFamilies = new Set(validF);
+    if (state.activeFamilies.size > 0 && !p.has('p')) {
+      CSP_PROVIDERS.forEach(c => state.activeProviders.add(c));
+    }
   }
   if (p.has('q')) state.calcQuery = p.get('q') || '';
   if (p.has('pin')) {
@@ -294,6 +253,9 @@ function readUrlState() {
     if (validP.length) state.priceProviders = new Set(validP);
   }
   if (p.get('plong') === '1') state.priceShowLong = true;
+  if (p.get('imminent') === '1') state.priceImminentOnly = true;
+  const sscale = p.get('sscale');
+  if (sscale === 'linear' || sscale === 'logarithmic') state.scatterScale = sscale;
   if (p.has('pq')) state.priceQuery = p.get('pq') || '';
   if (p.has('psort')) {
     const [sk, sd] = p.get('psort').split(':');
@@ -329,6 +291,7 @@ function writeUrlState() {
     if (state.outputTokens !== 1_000) p.set('out', String(state.outputTokens));
     if (state.inputMode === 'req' && state.requestCount !== 10_000) p.set('req', String(state.requestCount));
     if (state.cacheHitRate > 0) p.set('cache', String(state.cacheHitRate));
+    if (state.batchMode) p.set('batch', '1');
     if (state.contextMode !== (state.inputMode === 'req' ? 'auto' : 'short')) p.set('ctx', state.contextMode);
     if (state.barScale !== 'linear') p.set('scale', state.barScale);
     if (state.calcSort.key !== 'total' || state.calcSort.dir !== 'asc') {
@@ -346,6 +309,8 @@ function writeUrlState() {
       p.set('pp', Array.from(state.priceProviders).sort().join(','));
     }
     if (state.priceShowLong) p.set('plong', '1');
+    if (state.priceImminentOnly) p.set('imminent', '1');
+    if (state.scatterScale !== 'logarithmic') p.set('sscale', state.scatterScale);
     if (state.priceQuery) p.set('pq', state.priceQuery);
     if (state.priceSort.key !== 'default') p.set('psort', `${state.priceSort.key}:${state.priceSort.dir}`);
   } else if (state.activeTab === 'open-models') {
@@ -366,14 +331,15 @@ function writeUrlState() {
 // ── Sort Header Helper ──
 
 function updateSortIndicators(attrName, sortState) {
-  document.querySelectorAll(`th[${attrName}]`).forEach(th => {
-    const key = th.getAttribute(attrName);
-    const ind = th.querySelector('.sort-ind');
+  document.querySelectorAll(`button[${attrName}]`).forEach(btn => {
+    const key = btn.getAttribute(attrName);
+    const th = btn.closest('th');
+    const ind = btn.querySelector('.sort-ind');
     if (key === sortState.key && key !== 'default') {
-      th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
+      if (th) th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
       if (ind) ind.textContent = sortState.dir === 'asc' ? '↑' : '↓';
     } else {
-      th.setAttribute('aria-sort', 'none');
+      if (th) th.setAttribute('aria-sort', 'none');
       if (ind) ind.textContent = '';
     }
   });
@@ -386,60 +352,6 @@ function getTotalTokens() {
   return {
     totalIn: state.inputTokens * mult,
     totalOut: state.outputTokens * mult,
-  };
-}
-
-function calcCost(model) {
-  let inputPrice = model.input_price_per_mtok;
-  let outputPrice = model.output_price_per_mtok;
-  const lc = model.long_context;
-  const hasLong = lc != null && lc.input_price_per_mtok != null && lc.output_price_per_mtok != null;
-
-  // Auto context threshold applies ONLY in Per Request mode (not Raw Total)
-  let isLongContext = false;
-  if (hasLong) {
-    if (state.contextMode === 'long') {
-      isLongContext = true;
-    } else if (
-      state.contextMode === 'auto'
-      && state.inputMode === 'req'
-      && state.inputTokens > (lc.threshold_tokens || 200_000)
-    ) {
-      isLongContext = true;
-    }
-  }
-
-  if (isLongContext) {
-    inputPrice = lc.input_price_per_mtok;
-    outputPrice = lc.output_price_per_mtok;
-  }
-  if (inputPrice == null || outputPrice == null) return null;
-
-  // Prompt Cache Hit Rate adjustment: use Long cache price if available, else scale proportionally
-  const hitRatio = state.cacheHitRate / 100;
-  let cachePrice = model.cache_read_price_per_mtok;
-  if (isLongContext && cachePrice != null) {
-    if (lc.cache_read_price_per_mtok != null) {
-      cachePrice = lc.cache_read_price_per_mtok;
-    } else if (model.input_price_per_mtok > 0) {
-      cachePrice = cachePrice * (lc.input_price_per_mtok / model.input_price_per_mtok);
-    }
-  }
-  const hasCache = cachePrice != null;
-  const effectiveInputPrice = (hitRatio > 0 && hasCache)
-    ? inputPrice * (1 - hitRatio) + cachePrice * hitRatio
-    : inputPrice;
-
-  const { totalIn, totalOut } = getTotalTokens();
-  const inputCost = totalIn * (effectiveInputPrice / 1_000_000);
-  const outputCost = totalOut * (outputPrice / 1_000_000);
-  return {
-    inputCost,
-    outputCost,
-    totalCost: inputCost + outputCost,
-    isLongContext,
-    usedCache: hitRatio > 0 && hasCache,
-    thresholdK: lc ? Math.round((lc.threshold_tokens || 200_000) / 1000) : null,
   };
 }
 
@@ -468,6 +380,19 @@ function sortCalcItems(items) {
   });
 }
 
+function updateCalcStaleBanner() {
+  const banner = document.getElementById('calc-stale-banner');
+  const text = document.getElementById('calc-stale-text');
+  if (!banner || !text) return;
+  const cspSelected = CSP_PROVIDERS.some(p => state.activeProviders.has(p));
+  if (cspSelected && state.openDataAgeDays !== null && state.openDataAgeDays > 30) {
+    banner.classList.add('visible');
+    text.textContent = `주의: 오픈 모델(CSP) 가격 기준일은 ${state.openDataDate} (${state.openDataAgeDays}일 전)로, 최신 직접 API 가격과 시점 차이가 있습니다.`;
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
 function renderKpis(byTotal) {
   const cheapestEl = document.getElementById('kpi-cheapest');
   const cheapestModelEl = document.getElementById('kpi-cheapest-model');
@@ -484,10 +409,7 @@ function renderKpis(byTotal) {
 
   const best = byTotal[0];
   const worst = byTotal[byTotal.length - 1];
-  const midIdx = Math.floor(byTotal.length / 2);
-  const medianVal = byTotal.length % 2 === 1
-    ? byTotal[midIdx].cost.totalCost
-    : (byTotal[midIdx - 1].cost.totalCost + byTotal[midIdx].cost.totalCost) / 2;
+  const medianVal = calcMedian(byTotal.map(item => item.cost.totalCost));
 
   cheapestEl.textContent = fmtCost(best.cost.totalCost);
   cheapestModelEl.textContent = `${best.m.name} (${PROVIDER_LABELS[best.m.provider] || best.m.provider})`;
@@ -499,7 +421,7 @@ function renderKpis(byTotal) {
 
 function buildCalcRowHtml(item, rankIdx, minTotal, isPinned, isLastPinned) {
   const { m, cost } = item;
-  const isBest = rankIdx === 0;
+  const isBest = isTiedForBest(cost.totalCost, minTotal);
   const dotKey = m.family || m.provider;
   const label = m.family
     ? `${OPEN_FAMILY_LABELS[m.family] || m.family} · ${PROVIDER_LABELS[m.provider] || m.provider}`
@@ -509,6 +431,9 @@ function buildCalcRowHtml(item, rankIdx, minTotal, isPinned, isLastPinned) {
     : '';
   const cacheBadge = cost.usedCache
     ? `<span class="badge badge-muted">Cache ${state.cacheHitRate}%</span>`
+    : '';
+  const batchBadge = cost.usedBatch
+    ? '<span class="badge badge-muted">Batch -50%</span>'
     : '';
 
   let vsBestCell = '<span class="badge badge-best">Best</span>';
@@ -535,7 +460,7 @@ function buildCalcRowHtml(item, rankIdx, minTotal, isPinned, isLastPinned) {
         <span class="dot dot-${sanitize(dotKey)}"></span>
         <span class="model-title">${sanitize(m.name)}</span>
         <span class="provider-tag">${sanitize(label)}</span>
-        ${longBadge}${cacheBadge}
+        ${longBadge}${cacheBadge}${batchBadge}
       </div>
     </td>
     <td class="num cost-muted" data-label="Input">${fmtCost(cost.inputCost)}</td>
@@ -559,8 +484,11 @@ function renderCalcTable(byTotal) {
     const modeNote = state.inputMode === 'req'
       ? `${fmtCompactTokens(state.inputTokens)} in / ${fmtCompactTokens(state.outputTokens)} out × ${fmtCompactTokens(state.requestCount)}`
       : `Total ${fmtCompactTokens(totalIn)} in / ${fmtCompactTokens(totalOut)} out`;
-    const cacheNote = state.cacheHitRate > 0 ? ` · Cache ${state.cacheHitRate}%` : '';
-    summaryEl.innerHTML = `<strong>${byTotal.length}</strong>개 모델 · ${modeNote}${cacheNote}`;
+    const extras = [
+      state.cacheHitRate > 0 ? `Cache ${state.cacheHitRate}%` : '',
+      state.batchMode ? 'Batch -50%' : '',
+    ].filter(Boolean).join(' · ');
+    summaryEl.innerHTML = `<strong>${byTotal.length}</strong>개 모델 · ${modeNote}${extras ? ' · ' + extras : ''}`;
   }
 
   const sortNames = { total: '총 비용', input: '입력 비용', output: '출력 비용', name: '모델명' };
@@ -579,6 +507,7 @@ function renderCalcTable(byTotal) {
   const minTotal = byTotal[0].cost.totalCost;
   const rankMap = new Map(byTotal.map((item, idx) => [item.m.id, idx]));
   const displaySorted = sortCalcItems(byTotal);
+  lastCalcSorted = displaySorted;
 
   const pinnedItems = displaySorted.filter(item => state.pinnedIds.has(item.m.id));
   const regularItems = displaySorted.filter(item => !state.pinnedIds.has(item.m.id));
@@ -616,15 +545,19 @@ function updateBarChart(byTotal) {
       ? `${scope} — 총 비용 비교 (Log)`
       : `${scope} — Input / Output 누적 비용`;
   }
-  const totals = chartItems.map(({ cost }) => Math.max(cost.totalCost, 1e-6));
-  const minVal = totals.length ? Math.min(...totals) : 1;
+
+  const rawTotals = chartItems.map(({ cost }) => cost.totalCost);
+  const positiveMin = rawTotals.filter(v => v > 0);
+  const effectiveLog = isLog && positiveMin.length > 0;
+  const minVal = positiveMin.length ? Math.min(...positiveMin) : 1;
   const logMin = Math.pow(10, Math.floor(Math.log10(minVal * 0.5)));
 
   const labels = chartItems.map(({ m }) => m.name);
-  const datasets = isLog
+  const datasets = effectiveLog
     ? [{
         label: 'Total Cost (Log)',
-        data: totals,
+        data: rawTotals.map(v => (v > 0 ? v : null)),
+        rawValues: rawTotals,
         backgroundColor: chartItems.map(({ m }) => PROVIDER_CHART_COLORS[m.provider]?.bg ?? pal.inputBar),
         borderRadius: 4,
       }]
@@ -633,11 +566,11 @@ function updateBarChart(byTotal) {
         { label: 'Output Cost', data: chartItems.map(({ cost }) => cost.outputCost), backgroundColor: pal.outputBar, borderRadius: 3 },
       ];
 
-  // Reuse existing Chart instance unless axis scale type changed
-  if (chartInstance && lastBarScale === state.barScale) {
+  const desiredMode = effectiveLog ? 'log' : 'linear';
+  if (chartInstance && lastBarScale === desiredMode) {
     chartInstance.data.labels = labels;
     chartInstance.data.datasets = datasets;
-    chartInstance.options.scales.x.min = isLog ? logMin : 0;
+    chartInstance.options.scales.x.min = effectiveLog ? logMin : 0;
     chartInstance.options.scales.x.ticks.color = pal.text;
     chartInstance.options.scales.y.ticks.color = pal.text;
     chartInstance.options.scales.x.grid.color = pal.grid;
@@ -651,7 +584,7 @@ function updateBarChart(byTotal) {
     chartInstance = null;
   }
 
-  lastBarScale = state.barScale;
+  lastBarScale = desiredMode;
   chartInstance = new Chart(canvas.getContext('2d'), {
     type: 'bar',
     data: { labels, datasets },
@@ -669,15 +602,18 @@ function updateBarChart(byTotal) {
         },
         tooltip: {
           callbacks: {
-            label: c => `${c.dataset.label}: ${fmtCost(c.parsed.x)}`,
+            label: c => {
+              const actual = c.dataset.rawValues ? c.dataset.rawValues[c.dataIndex] : c.parsed.x;
+              return `${c.dataset.label}: ${fmtCost(actual)}`;
+            },
           },
         },
       },
       scales: {
         x: {
-          stacked: !isLog,
-          type: isLog ? 'logarithmic' : 'linear',
-          min: isLog ? logMin : 0,
+          stacked: !effectiveLog,
+          type: effectiveLog ? 'logarithmic' : 'linear',
+          min: effectiveLog ? logMin : 0,
           grid: { color: pal.grid },
           ticks: {
             color: pal.text,
@@ -686,10 +622,10 @@ function updateBarChart(byTotal) {
             autoSkipPadding: 14,
             callback: v => fmtCost(v),
           },
-          beginAtZero: !isLog,
+          beginAtZero: !effectiveLog,
         },
         y: {
-          stacked: !isLog,
+          stacked: !effectiveLog,
           grid: { display: false },
           ticks: { color: pal.text, font: { size: 11 } },
         },
@@ -722,8 +658,18 @@ function updateTokenBadges() {
 
 function renderCalculator() {
   if (!state.models.length) return;
+  updateCalcStaleBanner();
+  const opts = {
+    inputMode: state.inputMode,
+    inputTokens: state.inputTokens,
+    outputTokens: state.outputTokens,
+    requestCount: state.requestCount,
+    contextMode: state.contextMode,
+    cacheHitRate: state.cacheHitRate,
+    batchMode: state.batchMode,
+  };
   const byTotal = visibleCalcModels()
-    .map(m => ({ m, cost: calcCost(m) }))
+    .map(m => ({ m, cost: calcModelCost(m, opts) }))
     .filter(({ cost }) => cost !== null)
     .sort((a, b) => a.cost.totalCost - b.cost.totalCost);
 
@@ -911,6 +857,7 @@ function renderPriceTable() {
 
   const getEffIn = m => (state.priceShowLong && m.long_context ? m.long_context.input_price_per_mtok : m.input_price_per_mtok);
   const getEffOut = m => (state.priceShowLong && m.long_context ? m.long_context.output_price_per_mtok : m.output_price_per_mtok);
+  const getEffCache = m => getEffectiveCacheReadPrice(m, state.priceShowLong && m.long_context != null);
 
   const { key, dir } = state.priceSort;
   const sign = dir === 'asc' ? 1 : -1;
@@ -919,8 +866,8 @@ function renderPriceTable() {
     if (key === 'input') return sign * (getEffIn(a) - getEffIn(b));
     if (key === 'output') return sign * (getEffOut(a) - getEffOut(b));
     if (key === 'cache') {
-      const ca = a.cache_read_price_per_mtok ?? Infinity;
-      const cb = b.cache_read_price_per_mtok ?? Infinity;
+      const ca = getEffCache(a) ?? Infinity;
+      const cb = getEffCache(b) ?? Infinity;
       return sign * (ca - cb);
     }
     if (key === 'blended') {
@@ -931,6 +878,7 @@ function renderPriceTable() {
     return compareModelVersions(a, b);
   });
 
+  lastPriceFiltered = filtered;
   if (countEl) countEl.textContent = `${filtered.length} / ${state.models.length}`;
 
   if (!filtered.length) {
@@ -942,9 +890,10 @@ function renderPriceTable() {
     const lc = m.long_context;
     const inp = getEffIn(m);
     const out = getEffOut(m);
+    const cacheVal = getEffCache(m);
     const blend = blended3to1(inp, out);
-    const cacheCell = m.cache_read_price_per_mtok != null
-      ? fmtPrice(m.cache_read_price_per_mtok)
+    const cacheCell = cacheVal != null
+      ? fmtPrice(cacheVal)
       : '<span style="color:var(--text-muted)">—</span>';
 
     const longCell = lc
@@ -1023,6 +972,7 @@ function renderOpenModelsMatrix() {
       return compareModelVersions(a, b);
     });
 
+  lastOpenFiltered = filtered;
   if (countEl) countEl.textContent = `${filtered.length} / ${state.openModels.length}`;
 
   if (!filtered.length) {
@@ -1088,15 +1038,17 @@ function renderOpenModelsMatrix() {
 
 // ── Tabs & Chart Refresh ──
 
-function switchTab(tab) {
+function switchTab(tab, focusTab = false) {
   state.activeTab = tab;
-  ['calculator', 'prices', 'open-models'].forEach(t => {
+  TAB_ORDER.forEach(t => {
     const active = t === tab;
     document.getElementById(`tab-${t}`)?.classList.toggle('active', active);
     const btn = document.getElementById(`tab-btn-${t}`);
     if (btn) {
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
+      btn.setAttribute('tabindex', active ? '0' : '-1');
+      if (active && focusTab) btn.focus();
     }
   });
   if (tab === 'prices') {
@@ -1123,12 +1075,13 @@ function refreshChartColors() {
 function syncCalcControls() {
   const isReq = state.inputMode === 'req';
   document.getElementById('mode-req').classList.toggle('active', isReq);
+  document.getElementById('mode-req').setAttribute('aria-pressed', String(isReq));
   document.getElementById('mode-raw').classList.toggle('active', !isReq);
+  document.getElementById('mode-raw').setAttribute('aria-pressed', String(!isReq));
   document.getElementById('input-label').textContent = isReq ? 'Input / Request' : 'Total Input Tokens';
   document.getElementById('output-label').textContent = isReq ? 'Output / Request' : 'Total Output Tokens';
   document.getElementById('volume-field').style.display = isReq ? '' : 'none';
 
-  // Auto context is disabled in Raw Total mode to prevent miscalculation
   const autoBtn = document.getElementById('ctx-auto');
   if (autoBtn) {
     autoBtn.disabled = !isReq;
@@ -1141,6 +1094,13 @@ function syncCalcControls() {
   document.getElementById('request-count').value = state.requestCount;
   document.getElementById('cache-hit-rate').value = state.cacheHitRate;
   document.getElementById('calc-search').value = state.calcQuery;
+
+  const batchBtn = document.getElementById('batch-toggle');
+  if (batchBtn) {
+    batchBtn.classList.toggle('chip-off', !state.batchMode);
+    batchBtn.classList.toggle('chip-toggle-active', state.batchMode);
+    batchBtn.setAttribute('aria-pressed', String(state.batchMode));
+  }
 
   document.querySelectorAll('.vol-btn').forEach(btn => {
     const active = parseInt(btn.dataset.vol, 10) === state.requestCount;
@@ -1158,7 +1118,9 @@ function syncCalcControls() {
   });
 
   document.getElementById('bar-scale-linear').classList.toggle('active', state.barScale === 'linear');
+  document.getElementById('bar-scale-linear').setAttribute('aria-pressed', String(state.barScale === 'linear'));
   document.getElementById('bar-scale-log').classList.toggle('active', state.barScale === 'log');
+  document.getElementById('bar-scale-log').setAttribute('aria-pressed', String(state.barScale === 'log'));
 
   document.querySelectorAll('.chip[data-provider]').forEach(chip => {
     const on = state.activeProviders.has(chip.dataset.provider);
@@ -1184,6 +1146,12 @@ function syncOtherTabControls() {
   longBtn.classList.toggle('chip-toggle-active', state.priceShowLong);
   longBtn.setAttribute('aria-pressed', String(state.priceShowLong));
 
+  const isLog = state.scatterScale === 'logarithmic';
+  document.getElementById('scatter-scale-log').classList.toggle('active', isLog);
+  document.getElementById('scatter-scale-log').setAttribute('aria-pressed', String(isLog));
+  document.getElementById('scatter-scale-linear').classList.toggle('active', !isLog);
+  document.getElementById('scatter-scale-linear').setAttribute('aria-pressed', String(!isLog));
+
   document.getElementById('open-search').value = state.openQuery;
   document.querySelectorAll('.chip[data-open-family]').forEach(c => {
     const on = state.openFamilies.has(c.dataset.openFamily);
@@ -1207,6 +1175,7 @@ function resetCalculator() {
   state.outputTokens = 1_000;
   state.requestCount = 10_000;
   state.cacheHitRate = 0;
+  state.batchMode = false;
   state.contextMode = 'auto';
   state.barScale = 'linear';
   state.calcSort = { key: 'total', dir: 'asc' };
@@ -1218,6 +1187,15 @@ function resetCalculator() {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
   syncCalcControls();
   renderCalculator();
+}
+
+async function copyMarkdown(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`${label} Markdown을 복사했습니다.`);
+  } catch (_) {
+    showToast('클립보드 복사에 실패했습니다.');
+  }
 }
 
 function bindEvents() {
@@ -1259,10 +1237,73 @@ function bindEvents() {
     document.getElementById(map[state.activeTab])?.focus();
   });
 
-  // Tabs
-  document.getElementById('tab-btn-calculator').addEventListener('click', () => switchTab('calculator'));
-  document.getElementById('tab-btn-prices').addEventListener('click', () => switchTab('prices'));
-  document.getElementById('tab-btn-open-models').addEventListener('click', () => switchTab('open-models'));
+  // WAI-ARIA Tabs: click + ArrowLeft/ArrowRight/Home/End keyboard navigation
+  TAB_ORDER.forEach((tab, idx) => {
+    const btn = document.getElementById(`tab-btn-${tab}`);
+    btn.addEventListener('click', () => switchTab(tab));
+    btn.addEventListener('keydown', e => {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TAB_ORDER.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = TAB_ORDER.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        switchTab(TAB_ORDER[nextIdx], true);
+      }
+    });
+  });
+
+  // Copy Markdown buttons
+  document.getElementById('calc-copy-md').addEventListener('click', () => {
+    const md = rowsToMarkdown(
+      ['Model', 'Provider', 'Input Cost', 'Output Cost', 'Total Cost'],
+      lastCalcSorted.map(({ m, cost }) => [
+        m.name,
+        PROVIDER_LABELS[m.provider] || m.provider,
+        fmtCost(cost.inputCost),
+        fmtCost(cost.outputCost),
+        fmtCost(cost.totalCost),
+      ]),
+    );
+    copyMarkdown(md, `계산기 (${lastCalcSorted.length}개)`);
+  });
+
+  document.getElementById('prices-copy-md').addEventListener('click', () => {
+    const md = rowsToMarkdown(
+      ['Model', 'Provider', 'Input ($/MTok)', 'Output ($/MTok)', 'Cache Read', 'Blended (3:1)'],
+      lastPriceFiltered.map(m => {
+        const useLong = state.priceShowLong && m.long_context != null;
+        const inp = useLong ? m.long_context.input_price_per_mtok : m.input_price_per_mtok;
+        const out = useLong ? m.long_context.output_price_per_mtok : m.output_price_per_mtok;
+        const cache = getEffectiveCacheReadPrice(m, useLong);
+        return [
+          m.name,
+          PROVIDER_LABELS[m.provider] || m.provider,
+          fmtPrice(inp),
+          fmtPrice(out),
+          fmtPrice(cache),
+          fmtPrice(blended3to1(inp, out)),
+        ];
+      }),
+    );
+    copyMarkdown(md, `API 단가표 (${lastPriceFiltered.length}개)`);
+  });
+
+  document.getElementById('open-copy-md').addEventListener('click', () => {
+    const fmtCsp = d => (d ? `${fmtPrice(d.input)} / ${fmtPrice(d.output)}` : '—');
+    const md = rowsToMarkdown(
+      ['Model', 'Family', 'AWS Bedrock', 'GCP Model Garden', 'Azure AI Foundry'],
+      lastOpenFiltered.map(m => [
+        m.name,
+        OPEN_FAMILY_LABELS[m.family] || m.family,
+        fmtCsp(m.aws),
+        fmtCsp(m.gcp),
+        fmtCsp(m.azure),
+      ]),
+    );
+    copyMarkdown(md, `오픈 모델 (${lastOpenFiltered.length}개)`);
+  });
 
   // Dual Input Mode (Per Req vs Raw Total)
   document.getElementById('mode-req').addEventListener('click', () => {
@@ -1321,6 +1362,12 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('batch-toggle').addEventListener('click', () => {
+    state.batchMode = !state.batchMode;
+    syncCalcControls();
+    renderCalculator();
+  });
+
   document.querySelectorAll('.vol-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.requestCount = parseInt(btn.dataset.vol, 10);
@@ -1330,6 +1377,7 @@ function bindEvents() {
   });
 
   document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => {
       const inp = parseInt(btn.dataset.in, 10);
       const out = parseInt(btn.dataset.out, 10);
@@ -1337,7 +1385,11 @@ function bindEvents() {
       state.inputTokens = inp;
       state.outputTokens = out;
       state.contextMode = 'auto';
-      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
       syncCalcControls();
       renderCalculator();
     });
@@ -1363,30 +1415,19 @@ function bindEvents() {
     renderCalculator();
   });
 
-  // Sortable headers helper (click + Enter/Space keyboard support)
-  function bindSortable(selector, onTrigger) {
-    document.querySelectorAll(selector).forEach(th => {
-      th.addEventListener('click', () => onTrigger(th));
-      th.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onTrigger(th);
-        }
-      });
+  // Sortable button headers (native <button> supports Enter/Space automatically)
+  document.querySelectorAll('button[data-calc-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.calcSort;
+      if (state.calcSort.key === key) {
+        state.calcSort.dir = state.calcSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.calcSort = { key, dir: 'asc' };
+      }
+      renderCalculator();
     });
-  }
-
-  bindSortable('th[data-calc-sort]', th => {
-    const key = th.dataset.calcSort;
-    if (state.calcSort.key === key) {
-      state.calcSort.dir = state.calcSort.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      state.calcSort = { key, dir: 'asc' };
-    }
-    renderCalculator();
   });
 
-  // Pin delegation on calculator tbody
   document.getElementById('model-tbody').addEventListener('click', e => {
     const btn = e.target.closest('.pin-btn');
     if (!btn) return;
@@ -1437,7 +1478,6 @@ function bindEvents() {
       if (state.activeFamilies.size > 0) {
         CSP_PROVIDERS.forEach(p => state.activeProviders.add(p));
       } else {
-        // Preserve manually selected CSPs and never leave activeProviders empty
         CSP_PROVIDERS.forEach(p => {
           if (!state.manualCsps.has(p) && state.activeProviders.size > 1) {
             state.activeProviders.delete(p);
@@ -1457,31 +1497,33 @@ function bindEvents() {
     writeUrlState();
   });
 
-  bindSortable('th[data-price-sort]', th => {
-    const key = th.dataset.priceSort;
-    if (key === 'default') {
-      state.priceSort = { key: 'default', dir: 'asc' };
-    } else if (state.priceSort.key === key) {
-      state.priceSort.dir = state.priceSort.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      state.priceSort = { key, dir: 'asc' };
-    }
-    renderPriceTable();
-    writeUrlState();
+  document.querySelectorAll('button[data-price-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.priceSort;
+      if (key === 'default') {
+        state.priceSort = { key: 'default', dir: 'asc' };
+      } else if (state.priceSort.key === key) {
+        state.priceSort.dir = state.priceSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.priceSort = { key, dir: 'asc' };
+      }
+      renderPriceTable();
+      writeUrlState();
+    });
   });
 
   document.getElementById('scatter-scale-log').addEventListener('click', () => {
     state.scatterScale = 'logarithmic';
-    document.getElementById('scatter-scale-log').classList.add('active');
-    document.getElementById('scatter-scale-linear').classList.remove('active');
+    syncOtherTabControls();
     renderPriceScatter();
+    writeUrlState();
   });
 
   document.getElementById('scatter-scale-linear').addEventListener('click', () => {
     state.scatterScale = 'linear';
-    document.getElementById('scatter-scale-linear').classList.add('active');
-    document.getElementById('scatter-scale-log').classList.remove('active');
+    syncOtherTabControls();
     renderPriceScatter();
+    writeUrlState();
   });
 
   document.querySelectorAll('.chip[data-price-provider]').forEach(chip => {
@@ -1511,6 +1553,7 @@ function bindEvents() {
     state.priceImminentOnly = !state.priceImminentOnly;
     renderPriceScatter();
     renderPriceTable();
+    writeUrlState();
   });
 
   // Open Models controls
@@ -1520,17 +1563,19 @@ function bindEvents() {
     writeUrlState();
   });
 
-  bindSortable('th[data-open-sort]', th => {
-    const key = th.dataset.openSort;
-    if (key === 'default') {
-      state.openSort = { key: 'default', dir: 'asc' };
-    } else if (state.openSort.key === key) {
-      state.openSort.dir = state.openSort.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      state.openSort = { key, dir: 'asc' };
-    }
-    renderOpenModelsMatrix();
-    writeUrlState();
+  document.querySelectorAll('button[data-open-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.openSort;
+      if (key === 'default') {
+        state.openSort = { key: 'default', dir: 'asc' };
+      } else if (state.openSort.key === key) {
+        state.openSort.dir = state.openSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.openSort = { key, dir: 'asc' };
+      }
+      renderOpenModelsMatrix();
+      writeUrlState();
+    });
   });
 
   document.querySelectorAll('.chip[data-open-family]').forEach(chip => {
@@ -1585,13 +1630,27 @@ async function init() {
     ]);
 
     state.models = (data.models || []).filter(m => !isModelRetired(m));
-    document.getElementById('last-updated').textContent = 'Data: ' + (data.last_updated || '').slice(0, 10);
+    const apiDate = (data.last_updated || '').slice(0, 10);
+    document.getElementById('last-updated').textContent = 'Data: ' + apiDate;
+    const footerUpdated = document.getElementById('footer-updated');
+    if (footerUpdated) footerUpdated.textContent = 'API Data: ' + apiDate;
 
     if (openData && Array.isArray(openData.models)) {
+      const openDate = (openData.last_updated || '').slice(0, 10);
+      state.openDataDate = openDate;
+      const age = openDate ? -daysUntil(openDate) : null;
+      state.openDataAgeDays = age;
+
       const openBadge = document.getElementById('open-last-updated');
-      if (openBadge && openData.last_updated) {
-        openBadge.textContent = 'Open Data: ' + openData.last_updated.slice(0, 10);
+      if (openBadge && openDate) {
+        if (age !== null && age > 30) {
+          openBadge.textContent = `⚠️ Open Data: ${openDate} (${age}일 전)`;
+          openBadge.classList.add('is-stale');
+        } else {
+          openBadge.textContent = 'Open Data: ' + openDate;
+        }
       }
+
       state.openModels = openData.models.filter(m => !m.deprecated);
       state.openModelsNormalized = [];
       for (const m of state.openModels) {

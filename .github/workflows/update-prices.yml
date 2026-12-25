@@ -57,12 +57,17 @@ jobs:
           git commit -m "$(printf 'chore: 월간 가격 수집 %s\n\n%s\n\nTEST=pytest + validate_data.py' \
             "$(date -u '+%Y-%m-%d')" "$CHANGES")"
           git push -f origin "$BRANCH"
-          gh pr create \
-            --base main \
-            --head "$BRANCH" \
-            --title "chore: 월간 가격 수집 $(date -u '+%Y-%m-%d')" \
-            --body "$(printf '### 가격 변동 내역\n\n```\n%s\n```\n\n- `pytest scripts/test_scraper.py`: 통과\n- `python scripts/validate_data.py`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES")" \
-            || echo "PR already exists for $BRANCH"
+          EXISTING_PR="$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          PR_BODY="$(printf '### 가격 변동 내역\n\n```\n%s\n```\n\n- `pytest scripts/test_scraper.py`: 통과\n- `python scripts/validate_data.py`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES")"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --body "$PR_BODY"
+          else
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore: 월간 가격 수집 $(date -u '+%Y-%m-%d')" \
+              --body "$PR_BODY"
+          fi
 
       - name: Cleanup temp file
         if: always()

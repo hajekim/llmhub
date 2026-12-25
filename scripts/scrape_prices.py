@@ -689,31 +689,13 @@ def write_history(before_sha: str, counts: dict, changes: list[str], data: dict,
 
     changes_md = _changes_to_table(changes)
 
-    provider_order = {"anthropic": 0, "google": 1, "openai": 2}
-    models = sorted(
-        data.get("models", []),
-        key=lambda m: (provider_order.get(m["provider"], 9), m["name"]),
-    )
-    snapshot_rows = "\n".join(
-        f"| {display.get(m['provider'], m['provider'])} | {m['name']} "
-        f"| ${m['input_price_per_mtok']:.3f} | ${m['output_price_per_mtok']:.3f} "
-        f"| {'deprecated' if m.get('deprecated') else ''} |"
-        for m in models
-    )
-    snapshot_md = (
-        "\n### 전체 가격 스냅샷\n\n"
-        "| 제공사 | 모델 | 입력 ($/MTok) | 출력 ($/MTok) | 비고 |\n"
-        "|--------|------|-------------:|-------------:|------|\n"
-        + snapshot_rows + "\n"
-    )
-
     entry = (
         f"## {date_str}\n\n"
         f"**실행 상태:** {status}  \n"
         f"**이전 커밋:** `{before_sha}` — 롤백: `git checkout {before_sha} -- prices.json`  \n"
         f"**수집 현황:** {counts_str} (총 {total}개)  \n"
         f"**가격 변동:** {change_label}\n"
-        f"{changes_md}{snapshot_md}\n---\n"
+        f"{changes_md}\n---\n"
     )
 
     HEADER = (
@@ -769,10 +751,11 @@ def main():
             summary_path = ROOT / "price_changes.txt"
             summary_path.write_text("\n".join(changes), encoding="utf-8")
         print(f"[변경] {len(changes)}건:\n" + "\n".join(changes))
+        write_history(before_sha, counts, changes, merged, success=True)
     else:
-        print("[변경 없음] prices.json 유지")
-
-    write_history(before_sha, counts, changes, merged, success=True)
+        print("[변경 없음] prices.json 및 HISTORY.md 유지")
+        if "--always-history" in sys.argv:
+            write_history(before_sha, counts, changes, merged, success=True)
 
 
 if __name__ == "__main__":

@@ -9,23 +9,24 @@ LLM API 가격을 한눈에 비교하는 정적 웹사이트입니다.
 ## 기능
 
 ### 가격 계산기
-- 입력/출력 토큰 수(Per Request × Volume / Raw Total)와 Prompt Cache Hit Rate를 반영해 모델별 실제 비용 계산
+- 입력/출력 토큰 수(Per Request × Volume / Raw Total), Prompt Cache Hit Rate(0–90%), Batch API(-50%)를 반영해 모델별 실제 비용 계산
 - 총 비용·입력·출력·모델명 기준 컬럼 정렬 및 Input/Output 누적 바 차트(Linear/Log) 시각화
-- 워크로드 프리셋(Chat QA / RAG / Code Agent / Long Doc) 및 최대 4개 모델 Pin 고정 비교
-- 프로바이더/패밀리 필터 및 현재 상태 URL 공유(Share)
+- 워크로드 프리셋(Chat QA / RAG / Code Agent / Long Doc), 최대 4개 모델 Pin 고정 비교, Markdown 표 복사(Copy MD)
+- 프로바이더/패밀리 필터 및 3개 탭 전체 URL 상태 공유(Share)
 - Long Context 토글 및 자동 판별 (Gemini >200K, GPT >272K)
 - 종료(Shutdown) 및 Deprecated 모델 자동 숨김
 - OpenRouter Chat 버튼으로 바로 대화 시작
 
 ### 가격표
-- 프로바이더별 모델 전체 목록 및 입출력 단가 ($/MTok)
-- Long Context 구간 요금 및 임계값 표시
-- Shutdown Date 색상 경고 (임박: 주황, 종료: 빨강)
+- 프로바이더별 활성 모델 전체 목록 및 입출력·Cache Read·Blended(3:1) 단가 ($/MTok)
+- Input vs Output 산점도(Log/Linear, 4× 기준선, 클릭 시 테이블 행 이동)
+- Long Context 구간 요금 일괄 전환 및 30일 이내 Shutdown 임박 경고 배너
 - 최신 버전 모델이 상단에 정렬
 
 ### 오픈 모델 (CSP 비교)
-- AWS Bedrock · GCP Model Garden · Azure AI Foundry 서버리스 엔드포인트 가격 비교
-- 동일 모델에서 가장 저렴한 CSP를 초록색으로 강조
+- AWS Bedrock · GCP Model Garden · Azure AI Foundry 서버리스 엔드포인트 3사 비교 매트릭스
+- Blended(3:1) / Input / Output 기준별 최저가 CSP 강조 및 절감률(`-XX%`) 표기
+- 오픈 모델 데이터 기준일 별도 표기 및 Stale(30일 초과) 경고 배지
 
 ---
 
@@ -35,12 +36,12 @@ LLM API 가격을 한눈에 비교하는 정적 웹사이트입니다.
 
 | 프로바이더 | 모델 계열 |
 |-----------|---------|
-| Anthropic | Claude Haiku · Sonnet · Opus (3~4.x) |
-| OpenAI | GPT-5.4 Nano · Mini · GPT-5.4 · 5.5 · Pro |
-| Google | Gemini 2.0 · 2.5 · 3 Flash / Pro |
-| xAI | Grok 4.1 Fast · 4.3 · 4.20 |
+| Anthropic | Claude Haiku 5.5 · Sonnet 4.6–5.6 · Opus 4.6–5.6 · Fable 5.x · Mythos 5.x |
+| OpenAI | GPT-6 Luna · GPT-6.1 Terra · GPT-6.2 Sol · GPT-6.3 Astra (외 구세대 일부) |
+| Google | Gemini 3.1–3.8 Flash / Pro · Gemini 4 Neon / Hydrogen / Carbon / Argon · Helium · Titanium |
+| xAI | Grok 4.3 · 4.20 · 4.20 Multi-Agent |
 
-### 오픈 모델 (AWS Bedrock / GCP Model Garden)
+### 오픈 모델 (AWS Bedrock / GCP Model Garden / Azure AI Foundry)
 
 | 패밀리 | 모델 |
 |-------|------|

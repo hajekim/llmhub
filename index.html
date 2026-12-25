@@ -17,1046 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    /* ── Design Tokens (Precision Developer Utility) ── */
-    :root {
-      color-scheme: light dark;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-      --bg-canvas:     light-dark(#f8fafc, #0b0f17);
-      --bg-surface:    light-dark(#ffffff, #111827);
-      --bg-subtle:     light-dark(#f1f5f9, #1a2234);
-      --bg-hover:      light-dark(#f1f5f9, #1f293d);
-      --border:        light-dark(#e2e8f0, #1f2937);
-      --border-strong: light-dark(#cbd5e1, #334155);
-
-      --text-primary:   light-dark(#0f172a, #f1f5f9);
-      --text-secondary: light-dark(#475569, #94a3b8);
-      --text-muted:     light-dark(#64748b, #64748b);
-
-      --accent:        light-dark(#2563eb, #60a5fa);
-      --accent-bg:     light-dark(rgba(37, 99, 235, 0.08), rgba(96, 165, 250, 0.14));
-      --accent-border: light-dark(rgba(37, 99, 235, 0.35), rgba(96, 165, 250, 0.4));
-
-      --best-fg:     light-dark(#047857, #34d399);
-      --best-bg:     light-dark(#ecfdf5, rgba(16, 185, 129, 0.14));
-      --best-border: light-dark(#a7f3d0, rgba(52, 211, 153, 0.35));
-
-      --warn-fg:     light-dark(#b45309, #fbbf24);
-      --warn-bg:     light-dark(#fffbeb, rgba(245, 158, 11, 0.14));
-      --warn-border: light-dark(#fde68a, rgba(251, 191, 36, 0.35));
-
-      --danger-fg:     light-dark(#b91c1c, #f87171);
-      --danger-bg:     light-dark(#fef2f2, rgba(239, 68, 68, 0.14));
-      --danger-border: light-dark(#fecaca, rgba(248, 113, 113, 0.35));
-
-      /* Provider & CSP Signal Dots */
-      --dot-anthropic: #d97757;
-      --dot-openai:    #10a37f;
-      --dot-google:    #4285f4;
-      --dot-xai:       light-dark(#1e293b, #e2e8f0);
-      --dot-aws:       #ff9900;
-      --dot-gcp:       #4285f4;
-      --dot-azure:     #0078d4;
-
-      /* Open Model Family Dots */
-      --dot-meta:     #0284c7;
-      --dot-mistral:  #f97316;
-      --dot-deepseek: #06b6d4;
-      --dot-qwen:     #8b5cf6;
-      --dot-gemma:    #22c55e;
-      --dot-grok:     light-dark(#1e293b, #e2e8f0);
-
-      --radius-sm: 6px;
-      --radius-md: 8px;
-      --radius-pill: 9999px;
-      --nav-height: 52px;
-    }
-
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-      color-scheme: dark;
-    }
-    :root:has(> head > meta[name="color-scheme"][content="light"]) {
-      color-scheme: light;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      min-height: 100vh;
-      font-size: 13px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .num {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
-
-    /* ── Global Sticky Header ── */
-    header.topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      height: var(--nav-height);
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .container {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    .topbar-inner {
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .logo {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-    }
-
-    .logo em {
-      color: var(--accent);
-      font-style: normal;
-    }
-
-    .data-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-      white-space: nowrap;
-    }
-
-    /* Segmented Primary Navigation */
-    .seg-tabs {
-      display: inline-flex;
-      align-items: center;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 3px;
-      gap: 2px;
-    }
-
-    .seg-tab {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 14px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .seg-tab:hover { color: var(--text-primary); }
-    .seg-tab.active {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--border-strong);
-      color: var(--text-primary);
-      background: var(--bg-subtle);
-    }
-
-    .btn-ghost:focus-visible,
-    .seg-tab:focus-visible,
-    .chip:focus-visible,
-    .ctx-btn:focus-visible,
-    .preset-btn:focus-visible,
-    input:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-
-    /* ── Main & Panels ── */
-    main {
-      padding: 16px 0 40px;
-    }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    /* ── Unified Filter Toolbar ── */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      margin-bottom: 14px;
-    }
-
-    .search-box {
-      position: relative;
-      flex: 1 1 200px;
-      max-width: 280px;
-    }
-
-    .search-input {
-      width: 100%;
-      height: 32px;
-      padding: 0 28px 0 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 12px;
-    }
-
-    .search-input::placeholder { color: var(--text-muted); }
-
-    .search-kbd {
-      position: absolute;
-      right: 7px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      padding: 0 5px;
-      border-radius: 4px;
-      pointer-events: none;
-    }
-
-    .toolbar-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .toolbar-right {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .result-count {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-
-    /* ── Provider / Family Dots & Chips ── */
-    .dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .dot-anthropic { background: var(--dot-anthropic); }
-    .dot-openai    { background: var(--dot-openai); }
-    .dot-google    { background: var(--dot-google); }
-    .dot-xai       { background: var(--dot-xai); }
-    .dot-aws       { background: var(--dot-aws); }
-    .dot-gcp       { background: var(--dot-gcp); }
-    .dot-azure     { background: var(--dot-azure); }
-    .dot-meta      { background: var(--dot-meta); }
-    .dot-mistral   { background: var(--dot-mistral); }
-    .dot-deepseek  { background: var(--dot-deepseek); }
-    .dot-qwen      { background: var(--dot-qwen); }
-    .dot-gemma     { background: var(--dot-gemma); }
-    .dot-grok      { background: var(--dot-grok); }
-
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 28px;
-      padding: 0 10px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-strong);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      user-select: none;
-      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
-    }
-
-    .chip:hover { background: var(--bg-subtle); }
-    .chip.chip-off {
-      opacity: 0.45;
-      border-color: var(--border);
-      color: var(--text-secondary);
-    }
-
-    .chip-toggle-active {
-      border-color: var(--accent-border);
-      background: var(--accent-bg);
-      color: var(--accent);
-    }
-
-    /* ── Surface Panels ── */
-    .surface {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px;
-    }
-
-    .section-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    /* ── Calculator Layout (Left Rail + Right Canvas) ── */
-    .calc-layout {
-      display: grid;
-      grid-template-columns: 330px minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
-
-    .control-rail {
-      position: sticky;
-      top: calc(var(--nav-height) + 16px);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-
-    .preset-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 7px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .preset-btn:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
-    .preset-btn.active { border-color: var(--accent-border); background: var(--accent-bg); }
-    .preset-name { font-size: 12px; font-weight: 600; }
-    .preset-meta {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-secondary);
-      margin-top: 1px;
-    }
-
-    .field { margin-bottom: 12px; }
-    .field:last-child { margin-bottom: 0; }
-    .field-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 5px;
-      font-size: 12px;
-      color: var(--text-secondary);
-      font-weight: 500;
-    }
-
-    .field-count {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-primary);
-      background: var(--bg-subtle);
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-
-    .field-input {
-      width: 100%;
-      height: 36px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ctx-toggle {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg-subtle);
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .ctx-toggle.ctx-2 {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    .ctx-toggle.ctx-flex {
-      display: inline-flex;
-      width: auto;
-    }
-
-    .vol-quick {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      margin-top: 6px;
-    }
-
-    .vol-btn {
-      height: 26px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .vol-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
-    .vol-btn.active { border-color: var(--accent-border); background: var(--accent-bg); color: var(--accent); }
-
-    .total-summary-box {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .total-summary-box strong { color: var(--text-primary); }
-
-    /* Pin button & pinned rows */
-    .pin-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 11px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: border-color 0.15s, background 0.15s, color 0.15s;
-    }
-    .pin-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
-    .pin-btn.pinned {
-      border-color: var(--accent-border);
-      background: var(--accent-bg);
-      color: var(--accent);
-    }
-
-    tr.is-pinned td { background: var(--accent-bg); }
-    tr.pin-divider td { border-bottom: 2px solid var(--accent-border); }
-
-    @keyframes row-flash {
-      0%   { background: var(--accent-bg); }
-      70%  { background: var(--accent-bg); }
-      100% { background: transparent; }
-    }
-    tr.row-highlight td { animation: row-flash 2s ease-out; }
-
-    /* Mobile collapsible calculator bar */
-    .mobile-calc-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      font-size: 12px;
-    }
-
-    .mobile-calc-summary {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-primary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .ctx-btn {
-      height: 28px;
-      padding: 0 10px;
-      border: none;
-      border-radius: 4px;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .ctx-btn.active {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    }
-
-    .helper-text {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
-
-    .chip-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    /* ── Right Canvas: KPI Strip + Chart + Table ── */
-    .results-canvas {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .kpi-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .kpi-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-    }
-
-    .kpi-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-secondary);
-    }
-
-    .kpi-value {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-top: 4px;
-    }
-
-    .kpi-value.is-best { color: var(--best-fg); }
-
-    .kpi-sub {
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .chart-box {
-      position: relative;
-      height: 190px;
-    }
-
-    .scatter-box {
-      position: relative;
-      height: 320px;
-    }
-
-    /* ── Data Tables (Sticky Header + Accessible Scroll Region) ── */
-    .table-region {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      overflow: auto;
-      max-height: 70vh;
-    }
-
-    th.sortable {
-      cursor: pointer;
-      user-select: none;
-    }
-    th.sortable:hover { color: var(--text-primary); }
-    th.sortable .sort-ind {
-      display: inline-block;
-      margin-left: 4px;
-      font-size: 10px;
-      color: var(--accent);
-    }
-
-    .range-input {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .table-meta-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .table-meta-bar strong { color: var(--text-primary); }
-
-    table.data-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: 13px;
-    }
-
-    table.data-table thead th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 9px 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-
-    table.data-table thead th.num { text-align: right; }
-
-    table.data-table tbody td {
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-
-    table.data-table tbody tr:last-child td { border-bottom: none; }
-    table.data-table tbody tr:hover td { background: var(--bg-hover); }
-
-    .model-line {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
-      min-height: 22px;
-    }
-
-    .model-line + .model-line { margin-top: 4px; }
-
-    .model-title {
-      font-weight: 500;
-      color: var(--text-primary);
-    }
-
-    .provider-tag {
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    /* ── Semantic Badges ── */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 7px;
-      border-radius: var(--radius-pill);
-      font-size: 10px;
-      font-weight: 600;
-      white-space: nowrap;
-      border: 1px solid transparent;
-    }
-
-    .badge-best {
-      background: var(--best-bg);
-      color: var(--best-fg);
-      border-color: var(--best-border);
-    }
-
-    .badge-warn {
-      background: var(--warn-bg);
-      color: var(--warn-fg);
-      border-color: var(--warn-border);
-    }
-
-    .badge-danger {
-      background: var(--danger-bg);
-      color: var(--danger-fg);
-      border-color: var(--danger-border);
-    }
-
-    .badge-muted {
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-      border-color: var(--border);
-    }
-
-    .ratio-pill {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .cost-total {
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .cost-total.is-best { color: var(--best-fg); }
-    .cost-muted { color: var(--text-secondary); }
-
-    .rank-num {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .rank-num.is-top { color: var(--best-fg); }
-
-    .chat-link {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 500;
-      text-decoration: none;
-      white-space: nowrap;
-      transition: border-color 0.15s, color 0.15s;
-    }
-
-    .chat-link:hover {
-      border-color: var(--accent-border);
-      color: var(--accent);
-    }
-
-    /* ── Alert Banner (Shutdown Imminent) ── */
-    .alert-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 14px;
-      margin-bottom: 14px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--danger-border);
-      background: var(--danger-bg);
-      color: var(--danger-fg);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .alert-banner.visible { display: flex; }
-
-    .alert-banner button {
-      border: 1px solid var(--danger-border);
-      background: var(--bg-surface);
-      color: var(--danger-fg);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-    }
-
-    /* ── Open Models Matrix ── */
-    .csp-cell {
-      text-align: right;
-      vertical-align: middle;
-      transition: background 0.15s;
-    }
-
-    .csp-cell.is-best {
-      background: var(--best-bg);
-    }
-
-    .csp-cell.is-na {
-      background: var(--bg-subtle);
-      text-align: center;
-      color: var(--text-muted);
-    }
-
-    .csp-price {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      color: var(--text-primary);
-      white-space: nowrap;
-    }
-
-    .csp-cell.is-best .csp-price {
-      color: var(--best-fg);
-      font-weight: 600;
-    }
-
-    .csp-meta {
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-top: 2px;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .source-strip {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .source-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    .source-pill:hover {
-      border-color: var(--border-strong);
-      color: var(--text-primary);
-    }
-
-    .long-inline {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 11px;
-      color: var(--warn-fg);
-      white-space: nowrap;
-    }
-
-    /* ── Toast ── */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 50;
-      padding: 8px 14px;
-      border-radius: var(--radius-md);
-      background: var(--text-primary);
-      color: var(--bg-surface);
-      font-size: 12px;
-      font-weight: 500;
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* ── Footer ── */
-    footer {
-      border-top: 1px solid var(--border);
-      background: var(--bg-surface);
-      padding: 16px 0;
-      margin-top: 24px;
-    }
-
-    .footer-inner {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .footer-link {
-      color: var(--text-secondary);
-      text-decoration: none;
-    }
-    .footer-link:hover { color: var(--accent); }
-
-    /* ── Responsive (<= 960px / <= 768px) ── */
-    @media (max-width: 960px) {
-      .calc-layout { grid-template-columns: 1fr; }
-      .control-rail { position: static; }
-    }
-
-    @media (max-width: 768px) {
-      header.topbar { height: auto; padding: 8px 0; }
-      .topbar-inner { flex-wrap: wrap; gap: 8px; }
-      .seg-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
-      .seg-tab { text-align: center; padding: 7px 6px; }
-      header.topbar .data-badge { display: none; }
-      .container { padding: 0 12px; }
-      .kpi-strip { grid-template-columns: 1fr; gap: 8px; }
-      .search-box { max-width: none; }
-      .toolbar-right { margin-left: 0; width: 100%; justify-content: space-between; }
-      .chip { height: 32px; }
-
-      /* Mobile collapsible calculator rail */
-      .mobile-calc-bar { display: flex; }
-      .control-rail.mobile-collapsed { display: none; }
-
-      /* Responsive Card Layout for all 3 tabs */
-      .mobile-cards table.data-table,
-      .mobile-cards table.data-table tbody {
-        display: block;
-        width: 100%;
-      }
-      .mobile-cards table.data-table thead { display: none; }
-      .mobile-cards table.data-table colgroup { display: none; }
-      .mobile-cards table.data-table tbody tr {
-        display: flex;
-        flex-direction: column;
-        border-bottom: 1px solid var(--border);
-        padding: 10px 12px;
-      }
-      .mobile-cards table.data-table tbody td {
-        border: none;
-        padding: 3px 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        text-align: right;
-      }
-      .mobile-cards table.data-table tbody td.card-header-cell {
-        order: -1;
-        justify-content: flex-start;
-        padding-bottom: 6px;
-        margin-bottom: 4px;
-        border-bottom: 1px dashed var(--border);
-      }
-      .mobile-cards table.data-table tbody td[data-label]::before {
-        content: attr(data-label);
-        font-family: var(--font-sans);
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        text-align: left;
-      }
-      .mobile-cards .csp-cell.is-na {
-        background: transparent;
-        text-align: right;
-      }
-      .mobile-cards .csp-cell.is-best {
-        padding: 4px 8px;
-        border-radius: var(--radius-sm);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
@@ -1068,9 +29,9 @@
     </div>
 
     <nav class="seg-tabs" role="tablist" aria-label="Primary views">
-      <button class="seg-tab active" id="tab-btn-calculator" type="button" role="tab" aria-selected="true" aria-controls="tab-calculator">Calculator</button>
-      <button class="seg-tab" id="tab-btn-prices" type="button" role="tab" aria-selected="false" aria-controls="tab-prices">API Pricing</button>
-      <button class="seg-tab" id="tab-btn-open-models" type="button" role="tab" aria-selected="false" aria-controls="tab-open-models">Open Models</button>
+      <button class="seg-tab active" id="tab-btn-calculator" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="tab-calculator">Calculator</button>
+      <button class="seg-tab" id="tab-btn-prices" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-prices">API Pricing</button>
+      <button class="seg-tab" id="tab-btn-open-models" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-open-models">Open Models</button>
     </nav>
 
     <div class="topbar-actions">
@@ -1084,6 +45,10 @@
 
   <!-- ═══ TAB 1: CALCULATOR ═══ -->
   <section id="tab-calculator" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-calculator">
+    <div class="alert-banner is-warn" id="calc-stale-banner">
+      <span id="calc-stale-text"></span>
+    </div>
+
     <div class="toolbar">
       <div class="search-box">
         <input class="search-input" id="calc-search" type="search" placeholder="모델·프로바이더 검색..." aria-label="모델 검색">
@@ -1091,6 +56,7 @@
       </div>
       <div class="toolbar-right">
         <span class="result-count" id="calc-count">—</span>
+        <button class="btn-ghost" id="calc-copy-md" type="button" title="현재 결과를 Markdown 표로 복사">Copy MD</button>
         <button class="btn-ghost" id="calc-reset" type="button">Reset</button>
       </div>
     </div>
@@ -1101,7 +67,6 @@
     </div>
 
     <div class="calc-layout">
-      <!-- Left Sticky Control Rail -->
       <aside class="control-rail mobile-collapsed" id="control-rail">
         <div class="surface">
           <div class="section-label">워크로드 프리셋</div>
@@ -1129,8 +94,8 @@
           <div class="section-label">
             <span>토큰 입력</span>
             <div class="ctx-toggle ctx-2" style="width:154px">
-              <button class="ctx-btn active" id="mode-req" type="button">Per Req</button>
-              <button class="ctx-btn" id="mode-raw" type="button">Raw Total</button>
+              <button class="ctx-btn active" id="mode-req" type="button" aria-pressed="true">Per Req</button>
+              <button class="ctx-btn" id="mode-raw" type="button" aria-pressed="false">Raw Total</button>
             </div>
           </div>
 
@@ -1180,7 +145,10 @@
           </div>
 
           <div class="field" style="margin-top:14px">
-            <div class="section-label" style="margin-bottom:6px">컨텍스트 구간</div>
+            <div class="section-label" style="margin-bottom:6px">
+              <span>컨텍스트 구간</span>
+              <button class="chip chip-off" id="batch-toggle" type="button" aria-pressed="false" style="height:24px;font-size:10px">Batch API (-50%)</button>
+            </div>
             <div class="ctx-toggle">
               <button class="ctx-btn" id="ctx-short" type="button" aria-pressed="false">Short</button>
               <button class="ctx-btn active" id="ctx-auto" type="button" aria-pressed="true">Auto</button>
@@ -1220,7 +188,6 @@
         </div>
       </aside>
 
-      <!-- Right Live Results Canvas -->
       <div class="results-canvas">
         <div class="kpi-strip">
           <div class="kpi-card">
@@ -1244,8 +211,8 @@
           <div class="section-label">
             <span id="bar-chart-title">Top 5 최저가 모델 — Input / Output 누적 비용</span>
             <div class="ctx-toggle ctx-2" style="width:124px">
-              <button class="ctx-btn active" id="bar-scale-linear" type="button">Linear</button>
-              <button class="ctx-btn" id="bar-scale-log" type="button">Log</button>
+              <button class="ctx-btn active" id="bar-scale-linear" type="button" aria-pressed="true">Linear</button>
+              <button class="ctx-btn" id="bar-scale-log" type="button" aria-pressed="false">Log</button>
             </div>
           </div>
           <div class="chart-box">
@@ -1276,10 +243,10 @@
               <tr>
                 <th title="최대 4개 모델 상단 고정 비교">Pin</th>
                 <th>#</th>
-                <th class="sortable" tabindex="0" data-calc-sort="name" aria-sort="none">Model<span class="sort-ind"></span></th>
-                <th class="num sortable" tabindex="0" data-calc-sort="input" aria-sort="none">Input<span class="sort-ind"></span></th>
-                <th class="num sortable" tabindex="0" data-calc-sort="output" aria-sort="none">Output<span class="sort-ind"></span></th>
-                <th class="num sortable" tabindex="0" data-calc-sort="total" aria-sort="ascending">Total<span class="sort-ind">↑</span></th>
+                <th aria-sort="none"><button class="sort-btn" type="button" data-calc-sort="name">Model<span class="sort-ind"></span></button></th>
+                <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-calc-sort="input">Input<span class="sort-ind"></span></button></th>
+                <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-calc-sort="output">Output<span class="sort-ind"></span></button></th>
+                <th class="num" aria-sort="ascending"><button class="sort-btn" type="button" data-calc-sort="total">Total<span class="sort-ind">↑</span></button></th>
                 <th class="num">vs Best</th>
                 <th></th>
               </tr>
@@ -1311,6 +278,7 @@
       </div>
       <div class="toolbar-right">
         <button class="chip chip-off" id="prices-long-toggle" type="button">Long Context 단가</button>
+        <button class="btn-ghost" id="prices-copy-md" type="button" title="API 가격표를 Markdown으로 복사">Copy MD</button>
         <span class="result-count" id="prices-count">—</span>
       </div>
     </div>
@@ -1319,8 +287,8 @@
       <div class="section-label">
         <span>모델 가격 포지셔닝 — 입력 vs 출력 (점 클릭 시 하단 행 이동)</span>
         <div class="ctx-toggle ctx-2" style="width:124px">
-          <button class="ctx-btn active" id="scatter-scale-log" type="button">Log</button>
-          <button class="ctx-btn" id="scatter-scale-linear" type="button">Linear</button>
+          <button class="ctx-btn active" id="scatter-scale-log" type="button" aria-pressed="true">Log</button>
+          <button class="ctx-btn" id="scatter-scale-linear" type="button" aria-pressed="false">Linear</button>
         </div>
       </div>
       <div class="scatter-box">
@@ -1342,11 +310,11 @@
         </colgroup>
         <thead>
           <tr>
-            <th class="sortable" tabindex="0" data-price-sort="default" aria-sort="none">Model<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-price-sort="input" aria-sort="none">Input<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-price-sort="output" aria-sort="none">Output<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-price-sort="cache" aria-sort="none">Cache Read<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-price-sort="blended" aria-sort="none">Blended (3:1)<span class="sort-ind"></span></th>
+            <th aria-sort="none"><button class="sort-btn" type="button" data-price-sort="default">Model<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-price-sort="input">Input<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-price-sort="output">Output<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-price-sort="cache">Cache Read<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-price-sort="blended">Blended (3:1)<span class="sort-ind"></span></button></th>
             <th class="num">Long Context</th>
             <th class="num">Shutdown</th>
             <th></th>
@@ -1387,6 +355,7 @@
           <button class="ctx-btn" type="button" data-best-by="output">Output</button>
         </div>
         <button class="chip chip-off" id="multi-csp-toggle" type="button">Multi-CSP only</button>
+        <button class="btn-ghost" id="open-copy-md" type="button" title="오픈 모델 CSP 비교표를 Markdown으로 복사">Copy MD</button>
         <span class="result-count" id="open-count">—</span>
       </div>
     </div>
@@ -1409,11 +378,11 @@
         </colgroup>
         <thead>
           <tr>
-            <th class="sortable" tabindex="0" data-open-sort="default" aria-sort="none">Model<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-open-sort="aws" aria-sort="none"><span class="dot dot-aws" style="margin-right:5px"></span>AWS Bedrock<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-open-sort="gcp" aria-sort="none"><span class="dot dot-gcp" style="margin-right:5px"></span>GCP Model Garden<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-open-sort="azure" aria-sort="none"><span class="dot dot-azure" style="margin-right:5px"></span>Azure AI Foundry<span class="sort-ind"></span></th>
-            <th class="num sortable" tabindex="0" data-open-sort="best" aria-sort="none">Best CSP<span class="sort-ind"></span></th>
+            <th aria-sort="none"><button class="sort-btn" type="button" data-open-sort="default">Model<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-open-sort="aws"><span class="dot dot-aws"></span>AWS Bedrock<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-open-sort="gcp"><span class="dot dot-gcp"></span>GCP Model Garden<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-open-sort="azure"><span class="dot dot-azure"></span>Azure AI Foundry<span class="sort-ind"></span></button></th>
+            <th class="num" aria-sort="none"><button class="sort-btn" type="button" data-open-sort="best">Best CSP<span class="sort-ind"></span></button></th>
           </tr>
         </thead>
         <tbody id="open-models-tbody"></tbody>
@@ -1434,6 +403,8 @@
   <div class="container footer-inner">
     <span>Made by Haje Kim · 2026</span>
     <span>·</span>
+    <span id="footer-updated">API Data: —</span>
+    <span>·</span>
     <a href="https://hajekim.github.io" target="_blank" rel="noopener" class="footer-link">hajekim.github.io</a>
     <span>·</span>
     <a href="https://www.linkedin.com/in/hajekim/" target="_blank" rel="noopener" class="footer-link">LinkedIn</a>
@@ -1442,6 +413,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

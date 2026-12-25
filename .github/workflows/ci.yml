@@ -29,5 +29,8 @@ jobs:
       - name: Validate JSON data schema & consistency
         run: python scripts/validate_data.py
 
-      - name: Check JS syntax
-        run: node --check app.js
+      - name: Check JS syntax & run unit tests
+        run: |
+          node --check app.js
+          node --check src/calc.js
+          node --test src/calc.test.mjs

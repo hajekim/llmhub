@@ -48,6 +48,13 @@ def validate_all(today_iso: str | None = None) -> list[str]:
         elif out < inp:
             errors.append(f"prices.json: '{name}' 출력 단가({out}) < 입력 단가({inp})")
 
+        cache_read = m.get("cache_read_price_per_mtok")
+        if cache_read is not None:
+            if cache_read < 0:
+                errors.append(f"prices.json: '{name}' 음수 cache_read ({cache_read})")
+            elif inp is not None and cache_read > inp:
+                errors.append(f"prices.json: '{name}' cache_read({cache_read}) > input({inp})")
+
         lc = m.get("long_context")
         if lc is not None:
             lc_in = lc.get("input_price_per_mtok")
@@ -83,8 +90,14 @@ def validate_all(today_iso: str | None = None) -> list[str]:
             entry = m.get(csp)
             if entry is not None:
                 has_any_csp = True
-                if entry.get("input") is None or entry.get("output") is None:
+                c_in = entry.get("input")
+                c_out = entry.get("output")
+                if c_in is None or c_out is None:
                     errors.append(f"open-models.json: '{name}' ({csp}) 가격 누락")
+                elif c_in < 0 or c_out < 0:
+                    errors.append(f"open-models.json: '{name}' ({csp}) 음수 가격 ({c_in}/{c_out})")
+                elif c_out < c_in:
+                    errors.append(f"open-models.json: '{name}' ({csp}) 출력 단가({c_out}) < 입력 단가({c_in})")
         if not has_any_csp:
             errors.append(f"open-models.json: '{name}' 제공 CSP가 하나도 없음")
 
