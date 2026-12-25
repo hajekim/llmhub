@@ -89,6 +89,7 @@ def scrape_anthropic() -> list[dict]:
         headers = _last_header_cells(table)
         input_col = next((i for i, h in enumerate(headers) if h == "input" or "base input" in h), None)
         output_col = next((i for i, h in enumerate(headers) if h == "output" or "base output" in h), None)
+        cache_col = next((i for i, h in enumerate(headers) if "hit" in h or "cache read" in h), None)
         if input_col is None or output_col is None:
             continue
 
@@ -111,8 +112,13 @@ def scrape_anthropic() -> list[dict]:
             output_price = parse_price(cells[output_col])
             if input_price is None or output_price is None:
                 continue
+            cache_price = (
+                parse_price(cells[cache_col])
+                if cache_col is not None and len(cells) > cache_col
+                else None
+            )
             model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-            models_by_name[name] = {
+            entry = {
                 "id": model_id,
                 "name": name,
                 "provider": "anthropic",
@@ -120,6 +126,9 @@ def scrape_anthropic() -> list[dict]:
                 "output_price_per_mtok": output_price,
                 "deprecated": deprecated,
             }
+            if cache_price is not None:
+                entry["cache_read_price_per_mtok"] = cache_price
+            models_by_name[name] = entry
         if models_by_name:
             break  # 첫 번째 메인 가격 테이블만 사용
 
@@ -205,9 +214,10 @@ def scrape_openai() -> list[dict]:
                 break
             continue
 
-        # 2) 신형 테이블: 마지막 헤더 행에서 Input / Output 컬럼 인덱스 감지 (셀 내 "Short $X Long $Y" 지원)
+        # 2) 신형 테이블: 마지막 헤더 행에서 Input / Output / Cached input 컬럼 인덱스 감지
         input_col = next((i for i, h in enumerate(headers) if h == "input"), None)
         output_col = next((i for i, h in enumerate(headers) if h == "output"), None)
+        cache_col = next((i for i, h in enumerate(headers) if "cached" in h), None)
         if input_col is None or output_col is None:
             continue
 
@@ -228,6 +238,11 @@ def scrape_openai() -> list[dict]:
             short_out, long_out = parse_short_long_cell(cells[output_col])
             if short_in is None or short_out is None:
                 continue
+            cache_short, cache_long = (
+                parse_short_long_cell(cells[cache_col])
+                if cache_col is not None and len(cells) > cache_col
+                else (None, None)
+            )
 
             model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
             entry = {
@@ -238,16 +253,21 @@ def scrape_openai() -> list[dict]:
                 "output_price_per_mtok": short_out,
                 "deprecated": False,
             }
+            if cache_short is not None:
+                entry["cache_read_price_per_mtok"] = cache_short
             if (
                 long_in is not None
                 and long_out is not None
                 and (abs(long_in - short_in) > 1e-9 or abs(long_out - short_out) > 1e-9)
             ):
-                entry["long_context"] = {
+                lc_entry = {
                     "threshold_tokens": 272000,
                     "input_price_per_mtok": long_in,
                     "output_price_per_mtok": long_out,
                 }
+                if cache_long is not None:
+                    lc_entry["cache_read_price_per_mtok"] = cache_long
+                entry["long_context"] = lc_entry
             models_by_name[name] = entry
 
         if models_by_name:
@@ -325,7 +345,8 @@ def scrape_google(today=None) -> list[dict]:
     SKIP_HEADER_KEYWORDS = {"priority", "flex", "codemender", "alphaevolve", "storage", "128k", "feature", "request type"}
 
     def commit_model(name: str | None, inp: float | None, out: float | None,
-                     long_in: float | None, long_out: float | None) -> None:
+                     long_in: float | None, long_out: float | None,
+                     cache_read: float | None) -> None:
         if not name or inp is None or out is None or name in models_by_name:
             return
         model_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
@@ -337,6 +358,8 @@ def scrape_google(today=None) -> list[dict]:
             "output_price_per_mtok": out,
             "deprecated": False,
         }
+        if cache_read is not None:
+            entry["cache_read_price_per_mtok"] = cache_read
         if (
             long_in is not None
             and long_out is not None
@@ -379,15 +402,23 @@ def scrape_google(today=None) -> list[dict]:
              if "price" in h and "cache" not in h and ("> 200k" in h or ">200k" in h)),
             None,
         )
+        cache_col = next(
+            (i for i, h in enumerate(headers)
+             if "cache" in h and "write" not in h and "> 200k" not in h and ">200k" not in h),
+            None,
+        )
         if short_col is None:
             continue
 
         current_name: str | None = None
         current_type: str = ""
         current_input: float | None = None
+        current_input_is_global = False
         current_output: float | None = None
+        current_output_is_global = False
         current_long_in: float | None = None
         current_long_out: float | None = None
+        current_cache_read: float | None = None
 
         for row in table.find_all("tr")[1:]:
             cells = [td.get_text(" ", strip=True) for td in row.find_all("td")]
@@ -397,10 +428,14 @@ def scrape_google(today=None) -> list[dict]:
             raw_first = cells[0].strip()
             # 구형(셀 1개 모델명 행)과 신형(셀 0번에 모델명, 후속 행은 빈 문자열) 모두 지원
             if raw_first:
-                commit_model(current_name, current_input, current_output, current_long_in, current_long_out)
+                commit_model(
+                    current_name, current_input, current_output,
+                    current_long_in, current_long_out, current_cache_read,
+                )
                 current_name = None
                 current_type = ""
-                current_input = current_output = current_long_in = current_long_out = None
+                current_input = current_output = current_long_in = current_long_out = current_cache_read = None
+                current_input_is_global = current_output_is_global = False
 
                 if raw_first.lower().startswith("gemini") and _is_google_row_active(raw_first, today):
                     norm = _normalize_google_name(raw_first)
@@ -417,12 +452,13 @@ def scrape_google(today=None) -> list[dict]:
             if len(cells) > type_col and cells[type_col]:
                 current_type = row_type
 
-            # Region 컬럼이 있으면 Non-global 행은 Global이 없을 때만 fallback
+            # Region 컬럼이 있으면 Global 행이 Non-global 행보다 항상 우선
             region_val = cells[region_col].lower() if region_col is not None and len(cells) > region_col else "global"
-            is_non_global = "non-global" in region_val
+            is_global = "non-global" not in region_val
 
             price = parse_price(cells[short_col])
             long_price = parse_price(cells[long_col]) if long_col is not None and len(cells) > long_col else None
+            cache_price = parse_price(cells[cache_col]) if cache_col is not None and len(cells) > cache_col else None
             if price is None:
                 continue
 
@@ -442,18 +478,23 @@ def scrape_google(today=None) -> list[dict]:
                 and "video" not in row_type
             )
 
-            if is_text_input and current_input is None:
-                if not is_non_global or current_input is None:
-                    current_input = price
-                    if long_price is not None:
-                        current_long_in = long_price
-            elif is_text_output and current_output is None:
-                if not is_non_global or current_output is None:
-                    current_output = price
-                    if long_price is not None:
-                        current_long_out = long_price
+            if is_text_input and (current_input is None or (is_global and not current_input_is_global)):
+                current_input = price
+                current_input_is_global = is_global
+                if long_price is not None:
+                    current_long_in = long_price
+                if cache_price is not None:
+                    current_cache_read = cache_price
+            elif is_text_output and (current_output is None or (is_global and not current_output_is_global)):
+                current_output = price
+                current_output_is_global = is_global
+                if long_price is not None:
+                    current_long_out = long_price
 
-        commit_model(current_name, current_input, current_output, current_long_in, current_long_out)
+        commit_model(
+            current_name, current_input, current_output,
+            current_long_in, current_long_out, current_cache_read,
+        )
 
     models = list(models_by_name.values())
     if not models:
@@ -463,14 +504,44 @@ def scrape_google(today=None) -> list[dict]:
     return models
 
 
+def validate_scraped(scraped: list[dict], counts: dict, existing: dict) -> list[str]:
+    """스크래핑 결과의 이상치를 검사하여 오류 목록을 반환."""
+    errors: list[str] = []
+    for provider, count in counts.items():
+        if count == 0:
+            errors.append(f"[{provider}] 수집된 모델이 0건입니다.")
+
+    existing_by_id = {m["id"]: m for m in existing.get("models", [])}
+    existing_by_name = {m["name"]: m for m in existing.get("models", [])}
+    for m in scraped:
+        name = m.get("name", "")
+        inp = m.get("input_price_per_mtok")
+        out = m.get("output_price_per_mtok")
+        if not name or len(name) > 60 or re.search(r"[\x00-\x1f\ue000-\uf8ff]", name):
+            errors.append(f"비정상 모델명 감지: {name!r}")
+        if inp is None or out is None or inp < 0 or out < 0:
+            errors.append(f"{name}: 유효하지 않은 가격 ({inp} / {out})")
+            continue
+        if out < inp:
+            errors.append(f"{name}: 출력 단가(${out}) < 입력 단가(${inp}) — 컬럼 오파싱 의심")
+        old = existing_by_id.get(m["id"]) or existing_by_name.get(name)
+        if old:
+            for field, label in (("input_price_per_mtok", "입력"), ("output_price_per_mtok", "출력")):
+                old_v = old.get(field)
+                new_v = m[field]
+                if old_v and old_v > 0 and abs(new_v - old_v) / old_v > 0.8:
+                    errors.append(f"{name}: {label} 단가 80% 초과 급변 (${old_v} → ${new_v})")
+    return errors
+
+
 def merge(existing: dict, scraped: list[dict]) -> tuple[dict, list[str]]:
     """
     스크래핑 결과를 기존 데이터와 병합.
     - ID 우선 매칭, 없으면 이름으로 fallback (ID 형식 변경 시 중복 방지)
-    - 기존에 있는 모델은 가격만 업데이트 (long_context 등 수동 필드 유지)
+    - 기존에 있는 모델은 가격·캐시·long_context·deprecated를 업데이트 (수동 필드 유지)
     - 새 모델은 추가, 사라진 모델은 유지 (수동 삭제만 가능)
     """
-    existing_map = {m["id"]: m for m in existing.get("models", [])}
+    existing_map = {m["id"]: dict(m) for m in existing.get("models", [])}
     existing_by_name = {m["name"]: m["id"] for m in existing.get("models", [])}
     changes = []
 
@@ -499,32 +570,60 @@ def merge(existing: dict, scraped: list[dict]) -> tuple[dict, list[str]]:
                         diffs.append(f"{label} ${old_val:.3f}→${new_val:.3f} ({arrow}{abs(pct):.1f}%)")
                     else:
                         diffs.append(f"{label} ${old_val:.3f}→${new_val:.3f} ({arrow}new)")
-            if diffs:
-                changes.append(f"  {m['name']}: {', '.join(diffs)}")
+
+            today_iso = datetime.now(timezone.utc).date().isoformat()
+            effective_dep = bool(m["deprecated"]) or bool(
+                old.get("shutdown_date") and old["shutdown_date"] < today_iso
+            )
             update_fields = {
                 "id": m["id"],
                 "input_price_per_mtok":  m["input_price_per_mtok"],
                 "output_price_per_mtok": m["output_price_per_mtok"],
-                "deprecated": m["deprecated"],
+                "deprecated": effective_dep,
             }
+            if bool(old.get("deprecated")) != effective_dep:
+                diffs.append(f"deprecated {old.get('deprecated')}→{effective_dep}")
+
+            if "cache_read_price_per_mtok" in m:
+                old_cache = old.get("cache_read_price_per_mtok")
+                new_cache = m["cache_read_price_per_mtok"]
+                if old_cache is None or abs(old_cache - new_cache) > 1e-9:
+                    diffs.append(f"캐시 ${old_cache if old_cache is not None else 0:.3f}→${new_cache:.3f}")
+                update_fields["cache_read_price_per_mtok"] = new_cache
+
             if "long_context" in m:
                 existing_lc = old.get("long_context") or {}
-                update_fields["long_context"] = {
+                new_lc = {
                     "threshold_tokens": existing_lc.get("threshold_tokens", m["long_context"]["threshold_tokens"]),
                     "input_price_per_mtok": m["long_context"]["input_price_per_mtok"],
                     "output_price_per_mtok": m["long_context"]["output_price_per_mtok"],
                 }
+                if "cache_read_price_per_mtok" in m["long_context"]:
+                    new_lc["cache_read_price_per_mtok"] = m["long_context"]["cache_read_price_per_mtok"]
+                elif "cache_read_price_per_mtok" in existing_lc:
+                    new_lc["cache_read_price_per_mtok"] = existing_lc["cache_read_price_per_mtok"]
+                if (
+                    existing_lc.get("input_price_per_mtok") != new_lc["input_price_per_mtok"]
+                    or existing_lc.get("output_price_per_mtok") != new_lc["output_price_per_mtok"]
+                    or existing_lc.get("cache_read_price_per_mtok") != new_lc.get("cache_read_price_per_mtok")
+                ):
+                    diffs.append(f"Long ${new_lc['input_price_per_mtok']:.2f}/${new_lc['output_price_per_mtok']:.2f}")
+                update_fields["long_context"] = new_lc
+
+            if diffs:
+                changes.append(f"  {m['name']}: {', '.join(diffs)}")
             existing_map[matched_id].update(update_fields)
         else:
-            existing_map[m["id"]] = m
+            existing_map[m["id"]] = dict(m)
             changes.append(
                 f"  {m['name']} [신규] 입력 ${m['input_price_per_mtok']:.3f} / 출력 ${m['output_price_per_mtok']:.3f}"
             )
 
     today_iso = datetime.now(timezone.utc).date().isoformat()
     for m in existing_map.values():
-        if m.get("shutdown_date") and m["shutdown_date"] < today_iso:
+        if m.get("shutdown_date") and m["shutdown_date"] < today_iso and not m.get("deprecated"):
             m["deprecated"] = True
+            changes.append(f"  {m['name']}: shutdown_date({m['shutdown_date']}) 경과 → deprecated")
 
     return {"models": list(existing_map.values())}, changes
 
@@ -544,13 +643,27 @@ def _changes_to_table(changes: list[str]) -> str:
         if name_m:
             model_name = name_m.group(1)
             for diff in name_m.group(2).split(", "):
+                part = diff.strip()
                 dm = re.match(
-                    r"(입력|출력) \$([0-9.]+)→\$([0-9.]+) \(([↑↓][0-9.]+%)\)", diff.strip()
+                    r"(입력|출력) \$([0-9.]+)→\$([0-9.]+) \(([↑↓][^)]+)\)", part
                 )
                 if dm:
                     rows.append(
                         f"| {model_name} | {dm.group(1)} | ${dm.group(2)} | ${dm.group(3)} | {dm.group(4)} |"
                     )
+                    continue
+                cm = re.match(r"캐시 \$([0-9.]+)→\$([0-9.]+)", part)
+                if cm:
+                    rows.append(
+                        f"| {model_name} | 캐시 | ${cm.group(1)} | ${cm.group(2)} | — |"
+                    )
+                    continue
+                lm = re.match(r"Long (\S+)", part)
+                if lm:
+                    rows.append(f"| {model_name} | Long | — | {lm.group(1)} | — |")
+                    continue
+                if "deprecated" in part:
+                    rows.append(f"| {model_name} | 상태 | — | {part} | — |")
     if not rows:
         return ""
     return (
@@ -570,7 +683,7 @@ def write_history(before_sha: str, counts: dict, changes: list[str], data: dict,
 
     status = "성공" if success else "실패"
     total = len(data.get("models", []))
-    display = {"anthropic": "Anthropic", "openai": "OpenAI", "google": "Google"}
+    display = {"anthropic": "Anthropic", "openai": "OpenAI", "google": "Google", "xai": "xAI"}
     counts_str = " · ".join(f"{display.get(p, p)} {n}개" for p, n in counts.items())
     change_label = f"{len(changes)}건" if changes else "없음"
 
@@ -640,12 +753,21 @@ def main():
         write_history(before_sha, counts, [], existing, success=False)
         sys.exit(1)
 
+    anomalies = validate_scraped(scraped, counts, existing)
+    if anomalies and "--allow-anomalies" not in sys.argv:
+        print("[ERROR] 스크래핑 이상치 감지 — prices.json 덮어쓰기 중단:", file=sys.stderr)
+        for err in anomalies:
+            print(f"  - {err}", file=sys.stderr)
+        write_history(before_sha, counts, [], existing, success=False)
+        sys.exit(1)
+
     merged, changes = merge(existing, scraped)
 
     if changes:
         save(merged)
-        summary_path = ROOT / "price_changes.txt"
-        summary_path.write_text("\n".join(changes), encoding="utf-8")
+        if os.environ.get("GITHUB_ACTIONS") == "true" or "--write-summary" in sys.argv:
+            summary_path = ROOT / "price_changes.txt"
+            summary_path.write_text("\n".join(changes), encoding="utf-8")
         print(f"[변경] {len(changes)}건:\n" + "\n".join(changes))
     else:
         print("[변경 없음] prices.json 유지")

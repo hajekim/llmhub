@@ -13,7 +13,7 @@
     } catch (e) {}
   </script>
   <title>LLMHub — LLM API 가격 비교</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" integrity="sha384-b0GXujLkk9eYYSmcSfoyZbfyElGAQnDyY0skCHSG6w3JgTMFnz11ggrTAr7seu9f" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -357,12 +357,6 @@
       color: var(--accent);
     }
 
-    .chip-dep-active {
-      border-color: var(--danger-border);
-      background: var(--danger-bg);
-      color: var(--danger-fg);
-    }
-
     /* ── Surface Panels ── */
     .surface {
       background: var(--bg-surface);
@@ -673,7 +667,26 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      overflow-x: auto;
+      overflow: auto;
+      max-height: 70vh;
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover { color: var(--text-primary); }
+    th.sortable .sort-ind {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 10px;
+      color: var(--accent);
+    }
+
+    .range-input {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
     }
 
     .table-meta-bar {
@@ -821,8 +834,6 @@
       border-color: var(--accent-border);
       color: var(--accent);
     }
-
-    tr.is-deprecated td { opacity: 0.52; }
 
     /* ── Alert Banner (Shutdown Imminent) ── */
     .alert-banner {
@@ -987,7 +998,7 @@
       .topbar-inner { flex-wrap: wrap; gap: 8px; }
       .seg-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
       .seg-tab { text-align: center; padding: 7px 6px; }
-      .data-badge { display: none; }
+      header.topbar .data-badge { display: none; }
       .container { padding: 0 12px; }
       .kpi-strip { grid-template-columns: 1fr; gap: 8px; }
       .search-box { max-width: none; }
@@ -998,17 +1009,17 @@
       .mobile-calc-bar { display: flex; }
       .control-rail.mobile-collapsed { display: none; }
 
-      /* Responsive Card Layout for API Pricing & Open Models tables */
+      /* Responsive Card Layout for all 3 tabs */
       .mobile-cards table.data-table,
-      .mobile-cards table.data-table tbody,
-      .mobile-cards table.data-table tr,
-      .mobile-cards table.data-table td {
+      .mobile-cards table.data-table tbody {
         display: block;
         width: 100%;
       }
       .mobile-cards table.data-table thead { display: none; }
       .mobile-cards table.data-table colgroup { display: none; }
       .mobile-cards table.data-table tbody tr {
+        display: flex;
+        flex-direction: column;
         border-bottom: 1px solid var(--border);
         padding: 10px 12px;
       }
@@ -1021,7 +1032,8 @@
         gap: 8px;
         text-align: right;
       }
-      .mobile-cards table.data-table tbody td:first-child {
+      .mobile-cards table.data-table tbody td.card-header-cell {
+        order: -1;
         justify-content: flex-start;
         padding-bottom: 6px;
         margin-bottom: 4px;
@@ -1055,10 +1067,10 @@
       <span class="data-badge" id="last-updated">Data: —</span>
     </div>
 
-    <nav class="seg-tabs" aria-label="Primary views">
-      <button class="seg-tab active" id="tab-btn-calculator" type="button">Calculator</button>
-      <button class="seg-tab" id="tab-btn-prices" type="button">API Pricing</button>
-      <button class="seg-tab" id="tab-btn-open-models" type="button">Open Models</button>
+    <nav class="seg-tabs" role="tablist" aria-label="Primary views">
+      <button class="seg-tab active" id="tab-btn-calculator" type="button" role="tab" aria-selected="true" aria-controls="tab-calculator">Calculator</button>
+      <button class="seg-tab" id="tab-btn-prices" type="button" role="tab" aria-selected="false" aria-controls="tab-prices">API Pricing</button>
+      <button class="seg-tab" id="tab-btn-open-models" type="button" role="tab" aria-selected="false" aria-controls="tab-open-models">Open Models</button>
     </nav>
 
     <div class="topbar-actions">
@@ -1071,7 +1083,7 @@
 <main class="container">
 
   <!-- ═══ TAB 1: CALCULATOR ═══ -->
-  <section id="tab-calculator" class="tab-panel active" aria-label="비용 계산기">
+  <section id="tab-calculator" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-calculator">
     <div class="toolbar">
       <div class="search-box">
         <input class="search-input" id="calc-search" type="search" placeholder="모델·프로바이더 검색..." aria-label="모델 검색">
@@ -1084,8 +1096,8 @@
     </div>
 
     <div class="mobile-calc-bar" id="mobile-calc-bar">
-      <span class="mobile-calc-summary" id="mobile-calc-summary">1,000,000 in / 500,000 out</span>
-      <button class="btn-ghost" id="mobile-calc-toggle" type="button">Edit Inputs</button>
+      <span class="mobile-calc-summary" id="mobile-calc-summary">12K in / 1K out × 10K</span>
+      <button class="btn-ghost" id="mobile-calc-toggle" type="button" aria-expanded="false" aria-controls="control-rail">Edit Inputs</button>
     </div>
 
     <div class="calc-layout">
@@ -1157,11 +1169,22 @@
           </div>
 
           <div class="field" style="margin-top:14px">
+            <div class="field-header">
+              <label for="cache-hit-rate">Prompt Cache Hit Rate</label>
+              <span class="field-count" id="cache-hit-display">0%</span>
+            </div>
+            <input class="range-input" id="cache-hit-rate" type="range" min="0" max="90" step="10" value="0">
+            <div class="helper-text">
+              캐시 단가가 있는 모델의 입력 비용에 반영 (RAG/Agent 비용 추정)
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:14px">
             <div class="section-label" style="margin-bottom:6px">컨텍스트 구간</div>
             <div class="ctx-toggle">
-              <button class="ctx-btn" id="ctx-short" type="button">Short</button>
-              <button class="ctx-btn active" id="ctx-auto" type="button">Auto</button>
-              <button class="ctx-btn" id="ctx-long" type="button">Long</button>
+              <button class="ctx-btn" id="ctx-short" type="button" aria-pressed="false">Short</button>
+              <button class="ctx-btn active" id="ctx-auto" type="button" aria-pressed="true">Auto</button>
+              <button class="ctx-btn" id="ctx-long" type="button" aria-pressed="false">Long</button>
             </div>
             <div class="helper-text" id="ctx-helper">
               Auto: 요청당 Input이 임계값(&gt;200K / &gt;272K) 초과 시 Long 단가 자동 적용
@@ -1226,16 +1249,16 @@
             </div>
           </div>
           <div class="chart-box">
-            <canvas id="price-chart"></canvas>
+            <canvas id="price-chart" role="img" aria-label="최저가 또는 고정 모델별 입력·출력 누적 비용 차트"></canvas>
           </div>
         </div>
 
-        <div class="table-region" tabindex="0" role="region" aria-label="모델별 예상 비용 테이블">
+        <div class="table-region mobile-cards" tabindex="0" role="region" aria-label="모델별 예상 비용 테이블">
           <div class="table-meta-bar">
             <span id="table-summary">—</span>
             <span style="display:flex;align-items:center;gap:10px">
               <span id="pinned-status" style="font-size:11px;color:var(--accent);font-weight:600"></span>
-              <span style="font-size:11px;font-weight:600;color:var(--text-secondary)">총 비용 오름차순 ↑</span>
+              <span id="calc-sort-label" style="font-size:11px;font-weight:600;color:var(--text-secondary)">총 비용 오름차순 ↑</span>
             </span>
           </div>
           <table class="data-table">
@@ -1253,10 +1276,10 @@
               <tr>
                 <th title="최대 4개 모델 상단 고정 비교">Pin</th>
                 <th>#</th>
-                <th>Model</th>
-                <th class="num">Input</th>
-                <th class="num">Output</th>
-                <th class="num">Total</th>
+                <th class="sortable" tabindex="0" data-calc-sort="name" aria-sort="none">Model<span class="sort-ind"></span></th>
+                <th class="num sortable" tabindex="0" data-calc-sort="input" aria-sort="none">Input<span class="sort-ind"></span></th>
+                <th class="num sortable" tabindex="0" data-calc-sort="output" aria-sort="none">Output<span class="sort-ind"></span></th>
+                <th class="num sortable" tabindex="0" data-calc-sort="total" aria-sort="ascending">Total<span class="sort-ind">↑</span></th>
                 <th class="num">vs Best</th>
                 <th></th>
               </tr>
@@ -1269,7 +1292,7 @@
   </section>
 
   <!-- ═══ TAB 2: API PRICING ═══ -->
-  <section id="tab-prices" class="tab-panel" aria-label="직접 API 가격표">
+  <section id="tab-prices" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-prices">
     <div class="alert-banner" id="shutdown-banner">
       <span id="shutdown-banner-text"></span>
       <button type="button" id="shutdown-banner-btn">임박 모델만 보기</button>
@@ -1301,7 +1324,7 @@
         </div>
       </div>
       <div class="scatter-box">
-        <canvas id="price-scatter-chart"></canvas>
+        <canvas id="price-scatter-chart" role="img" aria-label="API 모델 입력 대비 출력 단가 산점도"></canvas>
       </div>
     </div>
 
@@ -1309,19 +1332,21 @@
       <table class="data-table">
         <colgroup>
           <col style="width:auto">
-          <col style="width:110px">
-          <col style="width:110px">
-          <col style="width:120px">
-          <col style="width:150px">
-          <col style="width:155px">
-          <col style="width:58px">
+          <col style="width:100px">
+          <col style="width:100px">
+          <col style="width:96px">
+          <col style="width:108px">
+          <col style="width:146px">
+          <col style="width:136px">
+          <col style="width:56px">
         </colgroup>
         <thead>
           <tr>
-            <th>Model</th>
-            <th class="num">Input ($/MTok)</th>
-            <th class="num">Output ($/MTok)</th>
-            <th class="num">Blended (3:1)</th>
+            <th class="sortable" tabindex="0" data-price-sort="default" aria-sort="none">Model<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-price-sort="input" aria-sort="none">Input<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-price-sort="output" aria-sort="none">Output<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-price-sort="cache" aria-sort="none">Cache Read<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-price-sort="blended" aria-sort="none">Blended (3:1)<span class="sort-ind"></span></th>
             <th class="num">Long Context</th>
             <th class="num">Shutdown</th>
             <th></th>
@@ -1341,7 +1366,7 @@
   </section>
 
   <!-- ═══ TAB 3: OPEN MODELS (CSP MATRIX) ═══ -->
-  <section id="tab-open-models" class="tab-panel" aria-label="오픈 모델 CSP 비교">
+  <section id="tab-open-models" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-open-models">
     <div class="toolbar">
       <div class="search-box">
         <input class="search-input" id="open-search" type="search" placeholder="오픈 모델·패밀리 검색..." aria-label="오픈 모델 검색">
@@ -1369,7 +1394,10 @@
     <div class="table-region mobile-cards" tabindex="0" role="region" aria-label="오픈 모델 CSP 가격 비교 매트릭스">
       <div class="table-meta-bar">
         <span>서버리스 On-Demand 기준 ($/MTok · Input / Output) — AWS US East, Azure Global</span>
-        <span style="font-size:11px;color:var(--best-fg);font-weight:600">초록 셀 = 최저가 CSP</span>
+        <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="data-badge" id="open-last-updated">Open Data: —</span>
+          <span style="font-size:11px;color:var(--best-fg);font-weight:600">초록 셀 = 최저가 CSP</span>
+        </span>
       </div>
       <table class="data-table">
         <colgroup>
@@ -1381,11 +1409,11 @@
         </colgroup>
         <thead>
           <tr>
-            <th>Model</th>
-            <th class="num"><span class="dot dot-aws" style="margin-right:5px"></span>AWS Bedrock</th>
-            <th class="num"><span class="dot dot-gcp" style="margin-right:5px"></span>GCP Model Garden</th>
-            <th class="num"><span class="dot dot-azure" style="margin-right:5px"></span>Azure AI Foundry</th>
-            <th class="num">Best CSP</th>
+            <th class="sortable" tabindex="0" data-open-sort="default" aria-sort="none">Model<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-open-sort="aws" aria-sort="none"><span class="dot dot-aws" style="margin-right:5px"></span>AWS Bedrock<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-open-sort="gcp" aria-sort="none"><span class="dot dot-gcp" style="margin-right:5px"></span>GCP Model Garden<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-open-sort="azure" aria-sort="none"><span class="dot dot-azure" style="margin-right:5px"></span>Azure AI Foundry<span class="sort-ind"></span></th>
+            <th class="num sortable" tabindex="0" data-open-sort="best" aria-sort="none">Best CSP<span class="sort-ind"></span></th>
           </tr>
         </thead>
         <tbody id="open-models-tbody"></tbody>

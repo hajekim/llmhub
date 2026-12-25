@@ -10,24 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
       - name: Capture before SHA
-        run: echo "BEFORE_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
+        run: echo "BEFORE_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: pip install requests beautifulsoup4 pytest
+      - name: Install pinned dependencies
+        run: pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
 
-      - name: Run scraper tests
+      - name: Run scraper unit tests
         run: pytest scripts/test_scraper.py -v
 
       - name: Scrape prices
-        run: python scripts/scrape_prices.py
+        run: python scripts/scrape_prices.py --write-summary
+
+      - name: Validate data schema
+        run: python scripts/validate_data.py
 
       - name: Summarize changes
         run: |
@@ -36,20 +40,29 @@ jobs:
             cat price_changes.txt >> $GITHUB_STEP_SUMMARY
           fi
 
-      - name: Commit
+      - name: Open Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add prices.json
-          git add HISTORY.md || true
+          git add prices.json HISTORY.md
           if git diff --cached --quiet; then
             echo "변경 없음"
-          else
-            git commit -m "$(printf 'chore: 월간 가격 수집 %s\n\n%s\n\nTEST=automated scrape' \
-              "$(date -u '+%Y-%m-%d')" \
-              "$(cat price_changes.txt 2>/dev/null || echo '변동 없음')")"
-            git push
+            exit 0
           fi
+          BRANCH="chore/prices-$(date -u '+%Y-%m-%d')"
+          git checkout -B "$BRANCH"
+          CHANGES="$(cat price_changes.txt 2>/dev/null || echo '변동 없음')"
+          git commit -m "$(printf 'chore: 월간 가격 수집 %s\n\n%s\n\nTEST=pytest + validate_data.py' \
+            "$(date -u '+%Y-%m-%d')" "$CHANGES")"
+          git push -f origin "$BRANCH"
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore: 월간 가격 수집 $(date -u '+%Y-%m-%d')" \
+            --body "$(printf '### 가격 변동 내역\n\n```\n%s\n```\n\n- `pytest scripts/test_scraper.py`: 통과\n- `python scripts/validate_data.py`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES")" \
+            || echo "PR already exists for $BRANCH"
 
       - name: Cleanup temp file
         if: always()

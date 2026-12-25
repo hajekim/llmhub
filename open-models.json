@@ -246,6 +246,7 @@
       "id": "grok-4-1-fast",
       "name": "Grok 4.1 Fast",
       "family": "grok",
+      "deprecated": true,
       "aws":   null,
       "gcp":   { "input": 0.20, "output": 0.50 },
       "azure": { "input": 0.20, "output": 0.50 }

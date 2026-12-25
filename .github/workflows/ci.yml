@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pinned dependencies
+        run: pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
+
+      - name: Run Python unit tests
+        run: pytest scripts/test_scraper.py -v
+
+      - name: Validate JSON data schema & consistency
+        run: python scripts/validate_data.py
+
+      - name: Check JS syntax
+        run: node --check app.js

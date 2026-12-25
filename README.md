@@ -9,11 +9,12 @@ LLM API 가격을 한눈에 비교하는 정적 웹사이트입니다.
 ## 기능
 
 ### 가격 계산기
-- 입력/출력 토큰 수를 입력하면 모델별 실제 비용을 계산
-- 총 비용 기준 오름차순 정렬 및 Top 5 바 차트 시각화
-- 프로바이더 필터 칩으로 원하는 회사만 선택
-- Long Context 토글 (Gemini >200K, GPT >272K 구간 요금 자동 적용)
-- Deprecated 모델 포함/제외 토글
+- 입력/출력 토큰 수(Per Request × Volume / Raw Total)와 Prompt Cache Hit Rate를 반영해 모델별 실제 비용 계산
+- 총 비용·입력·출력·모델명 기준 컬럼 정렬 및 Input/Output 누적 바 차트(Linear/Log) 시각화
+- 워크로드 프리셋(Chat QA / RAG / Code Agent / Long Doc) 및 최대 4개 모델 Pin 고정 비교
+- 프로바이더/패밀리 필터 및 현재 상태 URL 공유(Share)
+- Long Context 토글 및 자동 판별 (Gemini >200K, GPT >272K)
+- 종료(Shutdown) 및 Deprecated 모델 자동 숨김
 - OpenRouter Chat 버튼으로 바로 대화 시작
 
 ### 가격표

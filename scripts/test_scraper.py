@@ -1,7 +1,7 @@
 from datetime import date
 from unittest.mock import MagicMock, patch
 import pytest
-from scrape_prices import parse_price, merge, scrape_anthropic, scrape_openai, scrape_google
+from scrape_prices import parse_price, merge, validate_scraped, _changes_to_table, scrape_anthropic, scrape_openai, scrape_google
 
 
 def test_parse_price_standard():
@@ -166,10 +166,12 @@ def test_scrape_openai_inline_short_long_cells():
     assert models[0]["name"] == "GPT-6.3 Astra"
     assert models[0]["input_price_per_mtok"] == 8.0
     assert models[0]["output_price_per_mtok"] == 40.0
+    assert models[0]["cache_read_price_per_mtok"] == 0.4
     assert models[0]["long_context"] == {
         "threshold_tokens": 272000,
         "input_price_per_mtok": 16.0,
         "output_price_per_mtok": 60.0,
+        "cache_read_price_per_mtok": 0.8,
     }
 
 def test_merge_marks_expired_shutdown_as_deprecated():
@@ -178,5 +180,42 @@ def test_merge_marks_expired_shutdown_as_deprecated():
         "input_price_per_mtok": 1.0, "output_price_per_mtok": 2.0,
         "deprecated": False, "shutdown_date": "2020-01-01",
     }]}
-    result, _ = merge(existing, [])
+    result, changes = merge(existing, [])
     assert result["models"][0]["deprecated"] is True
+    assert len(changes) == 1
+
+def test_validate_scraped_catches_anomalies():
+    bad = [{
+        "id": "bad", "name": "Claude Bad\ue0a1", "provider": "anthropic",
+        "input_price_per_mtok": 10.0, "output_price_per_mtok": 0.5, "deprecated": False,
+    }]
+    errors = validate_scraped(bad, {"anthropic": 1, "openai": 0, "google": 5}, {"models": []})
+    assert any("0건" in e for e in errors)
+    assert any("비정상 모델명" in e for e in errors)
+    assert any("출력 단가" in e for e in errors)
+
+def test_scrape_google_prefers_global_even_after_nonglobal():
+    html = """
+    <table>
+      <tr><th>Model</th><th>Type</th><th>Region</th><th>Price (/1M tokens)</th><th>Price (/1M tokens) * Cache read</th></tr>
+      <tr><td>Gemini 4 Neon</td><td>Input (text)</td><td>Non-global</td><td>$3.30</td><td>$0.165</td></tr>
+      <tr><td></td><td></td><td>Global</td><td>$3.00</td><td>$0.15</td></tr>
+      <tr><td></td><td>Text output</td><td>Non-global</td><td>$16.50</td><td>N/A</td></tr>
+      <tr><td></td><td></td><td>Global</td><td>$15.00</td><td>N/A</td></tr>
+    </table>
+    """
+    mock_resp = MagicMock(text=html)
+    with patch("scrape_prices.requests.get", return_value=mock_resp):
+        models = scrape_google(today=date(2026, 12, 25))
+    assert len(models) == 1
+    assert models[0]["input_price_per_mtok"] == 3.0
+    assert models[0]["output_price_per_mtok"] == 15.0
+    assert models[0]["cache_read_price_per_mtok"] == 0.15
+
+def test_changes_to_table_includes_cache_and_status():
+    md = _changes_to_table([
+        "  Claude Opus 5.6: 캐시 $0.000→$0.200",
+        "  Old Model: shutdown_date(2026-01-01) 경과 → deprecated",
+    ])
+    assert "| Claude Opus 5.6 | 캐시 | $0.000 | $0.200 | — |" in md
+    assert "| Old Model | 상태 |" in md
