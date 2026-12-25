@@ -2,13 +2,20 @@ import {
   CSP_PROVIDERS,
   DEFAULT_DIRECT_PROVIDERS,
   MAX_PINNED,
+  OPEN_FAMILY_LABELS,
   OPEN_FAMILY_ORDER,
+  PROVIDER_LABELS,
+  STORAGE_THEME_KEY,
+  TAB_ORDER,
+} from './src/constants.js';
+import {
   blended3to1,
   calcMedian,
   calcModelCost,
   compareModelVersions,
   daysUntil,
   fmtCompactTokens,
+  fmtContextWindow,
   fmtCost,
   fmtPrice,
   getEffectiveCacheReadPrice,
@@ -16,82 +23,19 @@ import {
   isTiedForBest,
   rowsToMarkdown,
 } from './src/calc.js';
+import {
+  applySearchParamsToState,
+  createInitialState,
+  serializeStateToQuery,
+} from './src/state.js';
+import {
+  hasActiveBarChart,
+  renderBarChart,
+  renderScatterChart,
+} from './src/charts.js';
 
-const STORAGE_THEME_KEY = 'llmhub-color-scheme';
-const TAB_ORDER = ['calculator', 'prices', 'open-models'];
+const state = createInitialState();
 
-const PROVIDER_LABELS = {
-  anthropic: 'Anthropic',
-  openai: 'OpenAI',
-  google: 'Google',
-  xai: 'xAI',
-  aws: 'AWS',
-  gcp: 'GCP',
-  azure: 'Azure',
-};
-
-const OPEN_FAMILY_LABELS = {
-  meta: 'Meta',
-  mistral: 'Mistral',
-  deepseek: 'DeepSeek',
-  qwen: 'Qwen',
-  gemma: 'Gemma',
-  grok: 'Grok',
-};
-
-const PROVIDER_CHART_COLORS = {
-  anthropic: { bg: 'rgba(217,119,87,0.85)', border: '#d97757' },
-  openai:    { bg: 'rgba(16,163,127,0.85)', border: '#10a37f' },
-  google:    { bg: 'rgba(66,133,244,0.85)', border: '#4285f4' },
-  xai:       { bg: 'rgba(148,163,184,0.85)', border: '#94a3b8' },
-  aws:       { bg: 'rgba(255,153,0,0.85)',  border: '#ff9900' },
-  gcp:       { bg: 'rgba(66,133,244,0.85)', border: '#4285f4' },
-  azure:     { bg: 'rgba(0,120,212,0.85)',  border: '#0078d4' },
-};
-
-const state = {
-  activeTab: 'calculator',
-  models: [],
-  openModels: [],
-  openModelsNormalized: [],
-  openDataDate: null,
-  openDataAgeDays: null,
-
-  // Calculator state
-  inputMode: 'req', // 'req' | 'raw'
-  inputTokens: 12_000,
-  outputTokens: 1_000,
-  requestCount: 10_000,
-  cacheHitRate: 0, // 0..90 (%)
-  batchMode: false,
-  contextMode: 'auto', // 'short' | 'auto' | 'long'
-  barScale: 'linear', // 'linear' | 'log'
-  calcSort: { key: 'total', dir: 'asc' },
-  pinnedIds: new Set(),
-  activeProviders: new Set(DEFAULT_DIRECT_PROVIDERS),
-  manualCsps: new Set(),
-  activeFamilies: new Set(),
-  calcQuery: '',
-
-  // API Pricing tab state
-  priceProviders: new Set(DEFAULT_DIRECT_PROVIDERS),
-  priceQuery: '',
-  priceShowLong: false,
-  priceImminentOnly: false,
-  priceSort: { key: 'default', dir: 'asc' },
-  scatterScale: 'logarithmic', // 'logarithmic' | 'linear'
-
-  // Open Models tab state
-  openFamilies: new Set(OPEN_FAMILY_ORDER),
-  openQuery: '',
-  openBestBy: 'blended', // 'blended' | 'input' | 'output'
-  openMultiCspOnly: false,
-  openSort: { key: 'default', dir: 'asc' },
-};
-
-let chartInstance = null;
-let lastBarScale = null;
-let scatterInstance = null;
 let toastTimer = null;
 let lastCalcSorted = [];
 let lastPriceFiltered = [];
@@ -120,16 +64,6 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
-function hasChartJs() {
-  return typeof Chart !== 'undefined';
-}
-
-function showChartFallback(canvasId, message) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas || !canvas.parentElement) return;
-  canvas.parentElement.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-secondary);font-size:12px">${sanitize(message)}</div>`;
-}
-
 // ── Color Scheme ──
 
 function getSystemScheme() {
@@ -141,25 +75,6 @@ function getRenderedScheme() {
   const content = meta ? meta.content.trim() : 'light dark';
   if (content === 'light' || content === 'dark') return content;
   return getSystemScheme();
-}
-
-function getChartPalette() {
-  const isDark = getRenderedScheme() === 'dark';
-  return isDark
-    ? {
-        text: '#cbd5e1',
-        grid: 'rgba(148, 163, 184, 0.16)',
-        inputBar: 'rgba(96, 165, 250, 0.85)',
-        outputBar: 'rgba(52, 211, 153, 0.80)',
-        refLine: 'rgba(148, 163, 184, 0.42)',
-      }
-    : {
-        text: '#475569',
-        grid: '#e2e8f0',
-        inputBar: 'rgba(37, 99, 235, 0.82)',
-        outputBar: 'rgba(16, 185, 129, 0.72)',
-        refLine: 'rgba(100, 116, 139, 0.35)',
-      };
 }
 
 function syncThemeButton() {
@@ -193,142 +108,13 @@ function toggleTheme() {
   }
 }
 
-// ── Complete URL State Sync (All 3 Tabs) ──
-
-function readUrlState() {
-  const p = new URLSearchParams(window.location.search);
-  const view = p.get('view');
-  if (TAB_ORDER.includes(view)) state.activeTab = view;
-
-  const mode = p.get('mode');
-  if (mode === 'req' || mode === 'raw') state.inputMode = mode;
-
-  const inp = parseInt(p.get('in') || '', 10);
-  const out = parseInt(p.get('out') || '', 10);
-  const req = parseInt(p.get('req') || '', 10);
-  const cache = parseInt(p.get('cache') || '', 10);
-  if (!Number.isNaN(inp) && inp >= 0) state.inputTokens = inp;
-  if (!Number.isNaN(out) && out >= 0) state.outputTokens = out;
-  if (!Number.isNaN(req) && req >= 1) state.requestCount = req;
-  if (!Number.isNaN(cache) && cache >= 0 && cache <= 90) state.cacheHitRate = cache;
-  if (p.get('batch') === '1') state.batchMode = true;
-
-  const ctx = p.get('ctx');
-  if (ctx === 'short' || ctx === 'auto' || ctx === 'long') state.contextMode = ctx;
-  if (state.inputMode === 'raw' && state.contextMode === 'auto') state.contextMode = 'short';
-
-  const scale = p.get('scale');
-  if (scale === 'linear' || scale === 'log') state.barScale = scale;
-
-  const sort = p.get('sort');
-  if (sort) {
-    const [sk, sd] = sort.split(':');
-    if (['total', 'input', 'output', 'name'].includes(sk) && (sd === 'asc' || sd === 'desc')) {
-      state.calcSort = { key: sk, dir: sd };
-    }
-  }
-
-  if (p.has('p')) {
-    const valid = p.get('p').split(',').filter(v => v in PROVIDER_LABELS);
-    if (valid.length) {
-      state.activeProviders = new Set(valid);
-      state.manualCsps = new Set(valid.filter(v => CSP_PROVIDERS.includes(v)));
-    }
-  }
-  if (p.has('f')) {
-    const validF = p.get('f').split(',').filter(v => v in OPEN_FAMILY_LABELS);
-    state.activeFamilies = new Set(validF);
-    if (state.activeFamilies.size > 0 && !p.has('p')) {
-      CSP_PROVIDERS.forEach(c => state.activeProviders.add(c));
-    }
-  }
-  if (p.has('q')) state.calcQuery = p.get('q') || '';
-  if (p.has('pin')) {
-    p.get('pin').split(',').filter(Boolean).slice(0, MAX_PINNED).forEach(id => state.pinnedIds.add(id));
-  }
-
-  // API Pricing params
-  if (p.has('pp')) {
-    const validP = p.get('pp').split(',').filter(v => DEFAULT_DIRECT_PROVIDERS.includes(v));
-    if (validP.length) state.priceProviders = new Set(validP);
-  }
-  if (p.get('plong') === '1') state.priceShowLong = true;
-  if (p.get('imminent') === '1') state.priceImminentOnly = true;
-  const sscale = p.get('sscale');
-  if (sscale === 'linear' || sscale === 'logarithmic') state.scatterScale = sscale;
-  if (p.has('pq')) state.priceQuery = p.get('pq') || '';
-  if (p.has('psort')) {
-    const [sk, sd] = p.get('psort').split(':');
-    if (['input', 'output', 'cache', 'blended'].includes(sk) && (sd === 'asc' || sd === 'desc')) {
-      state.priceSort = { key: sk, dir: sd };
-    }
-  }
-
-  // Open Models params
-  if (p.has('of')) {
-    const validOF = p.get('of').split(',').filter(v => OPEN_FAMILY_ORDER.includes(v));
-    if (validOF.length) state.openFamilies = new Set(validOF);
-  }
-  const obest = p.get('obest');
-  if (obest === 'blended' || obest === 'input' || obest === 'output') state.openBestBy = obest;
-  if (p.get('omulti') === '1') state.openMultiCspOnly = true;
-  if (p.has('oq')) state.openQuery = p.get('oq') || '';
-  if (p.has('osort')) {
-    const [sk, sd] = p.get('osort').split(':');
-    if (['aws', 'gcp', 'azure', 'best'].includes(sk) && (sd === 'asc' || sd === 'desc')) {
-      state.openSort = { key: sk, dir: sd };
-    }
-  }
-}
+// ── URL Sync ──
 
 function writeUrlState() {
-  const p = new URLSearchParams();
-  if (state.activeTab !== 'calculator') p.set('view', state.activeTab);
-
-  if (state.activeTab === 'calculator') {
-    if (state.inputMode !== 'req') p.set('mode', state.inputMode);
-    if (state.inputTokens !== 12_000) p.set('in', String(state.inputTokens));
-    if (state.outputTokens !== 1_000) p.set('out', String(state.outputTokens));
-    if (state.inputMode === 'req' && state.requestCount !== 10_000) p.set('req', String(state.requestCount));
-    if (state.cacheHitRate > 0) p.set('cache', String(state.cacheHitRate));
-    if (state.batchMode) p.set('batch', '1');
-    if (state.contextMode !== (state.inputMode === 'req' ? 'auto' : 'short')) p.set('ctx', state.contextMode);
-    if (state.barScale !== 'linear') p.set('scale', state.barScale);
-    if (state.calcSort.key !== 'total' || state.calcSort.dir !== 'asc') {
-      p.set('sort', `${state.calcSort.key}:${state.calcSort.dir}`);
-    }
-
-    const provList = Array.from(state.activeProviders).sort();
-    const defProv = [...DEFAULT_DIRECT_PROVIDERS].sort();
-    if (provList.join(',') !== defProv.join(',')) p.set('p', provList.join(','));
-    if (state.activeFamilies.size > 0) p.set('f', Array.from(state.activeFamilies).sort().join(','));
-    if (state.calcQuery) p.set('q', state.calcQuery);
-    if (state.pinnedIds.size > 0) p.set('pin', Array.from(state.pinnedIds).join(','));
-  } else if (state.activeTab === 'prices') {
-    if (state.priceProviders.size < DEFAULT_DIRECT_PROVIDERS.length) {
-      p.set('pp', Array.from(state.priceProviders).sort().join(','));
-    }
-    if (state.priceShowLong) p.set('plong', '1');
-    if (state.priceImminentOnly) p.set('imminent', '1');
-    if (state.scatterScale !== 'logarithmic') p.set('sscale', state.scatterScale);
-    if (state.priceQuery) p.set('pq', state.priceQuery);
-    if (state.priceSort.key !== 'default') p.set('psort', `${state.priceSort.key}:${state.priceSort.dir}`);
-  } else if (state.activeTab === 'open-models') {
-    if (state.openFamilies.size < OPEN_FAMILY_ORDER.length) {
-      p.set('of', Array.from(state.openFamilies).sort().join(','));
-    }
-    if (state.openBestBy !== 'blended') p.set('obest', state.openBestBy);
-    if (state.openMultiCspOnly) p.set('omulti', '1');
-    if (state.openQuery) p.set('oq', state.openQuery);
-    if (state.openSort.key !== 'default') p.set('osort', `${state.openSort.key}:${state.openSort.dir}`);
-  }
-
-  const qs = p.toString();
+  const qs = serializeStateToQuery(state);
   const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
   window.history.replaceState(null, '', nextUrl);
 }
-
-// ── Sort Header Helper ──
 
 function updateSortIndicators(attrName, sortState) {
   document.querySelectorAll(`button[${attrName}]`).forEach(btn => {
@@ -345,14 +131,11 @@ function updateSortIndicators(attrName, sortState) {
   });
 }
 
-// ── Calculator Logic ──
+// ── Calculator View ──
 
 function getTotalTokens() {
   const mult = state.inputMode === 'req' ? state.requestCount : 1;
-  return {
-    totalIn: state.inputTokens * mult,
-    totalOut: state.outputTokens * mult,
-  };
+  return { totalIn: state.inputTokens * mult, totalOut: state.outputTokens * mult };
 }
 
 function visibleCalcModels() {
@@ -426,15 +209,13 @@ function buildCalcRowHtml(item, rankIdx, minTotal, isPinned, isLastPinned) {
   const label = m.family
     ? `${OPEN_FAMILY_LABELS[m.family] || m.family} · ${PROVIDER_LABELS[m.provider] || m.provider}`
     : (PROVIDER_LABELS[m.provider] || m.provider);
-  const longBadge = cost.isLongContext
-    ? `<span class="badge badge-warn">Long &gt;${cost.thresholdK}K</span>`
-    : '';
-  const cacheBadge = cost.usedCache
-    ? `<span class="badge badge-muted">Cache ${state.cacheHitRate}%</span>`
-    : '';
-  const batchBadge = cost.usedBatch
-    ? '<span class="badge badge-muted">Batch -50%</span>'
-    : '';
+
+  const badges = [
+    cost.exceedsContext ? `<span class="badge badge-danger" title="최대 컨텍스트 ${fmtContextWindow(m.max_context_tokens)} 초과">&gt;Ctx (${fmtContextWindow(m.max_context_tokens)})</span>` : '',
+    cost.isLongContext ? `<span class="badge badge-warn">Long &gt;${cost.thresholdK}K</span>` : '',
+    cost.usedCache ? `<span class="badge badge-muted">Cache ${state.cacheHitRate}%</span>` : '',
+    cost.usedBatch ? '<span class="badge badge-muted">Batch -50%</span>' : '',
+  ].join('');
 
   let vsBestCell = '<span class="badge badge-best">Best</span>';
   if (!isBest) {
@@ -460,7 +241,7 @@ function buildCalcRowHtml(item, rankIdx, minTotal, isPinned, isLastPinned) {
         <span class="dot dot-${sanitize(dotKey)}"></span>
         <span class="model-title">${sanitize(m.name)}</span>
         <span class="provider-tag">${sanitize(label)}</span>
-        ${longBadge}${cacheBadge}${batchBadge}
+        ${badges}
       </div>
     </td>
     <td class="num cost-muted" data-label="Input">${fmtCost(cost.inputCost)}</td>
@@ -526,114 +307,6 @@ function renderCalcTable(byTotal) {
   tbody.innerHTML = [...pinnedRows, ...regularRows].join('');
 }
 
-function updateBarChart(byTotal) {
-  if (!hasChartJs()) {
-    showChartFallback('price-chart', '차트 라이브러리(Chart.js)를 불러오지 못해 테이블만 표시합니다.');
-    return;
-  }
-  const canvas = document.getElementById('price-chart');
-  if (!canvas) return;
-  const pal = getChartPalette();
-  const pinned = byTotal.filter(s => state.pinnedIds.has(s.m.id));
-  const chartItems = pinned.length > 0 ? pinned : byTotal.slice(0, 5);
-
-  const isLog = state.barScale === 'log';
-  const titleEl = document.getElementById('bar-chart-title');
-  if (titleEl) {
-    const scope = pinned.length > 0 ? `Pinned ${pinned.length}개 모델` : 'Top 5 최저가 모델';
-    titleEl.textContent = isLog
-      ? `${scope} — 총 비용 비교 (Log)`
-      : `${scope} — Input / Output 누적 비용`;
-  }
-
-  const rawTotals = chartItems.map(({ cost }) => cost.totalCost);
-  const positiveMin = rawTotals.filter(v => v > 0);
-  const effectiveLog = isLog && positiveMin.length > 0;
-  const minVal = positiveMin.length ? Math.min(...positiveMin) : 1;
-  const logMin = Math.pow(10, Math.floor(Math.log10(minVal * 0.5)));
-
-  const labels = chartItems.map(({ m }) => m.name);
-  const datasets = effectiveLog
-    ? [{
-        label: 'Total Cost (Log)',
-        data: rawTotals.map(v => (v > 0 ? v : null)),
-        rawValues: rawTotals,
-        backgroundColor: chartItems.map(({ m }) => PROVIDER_CHART_COLORS[m.provider]?.bg ?? pal.inputBar),
-        borderRadius: 4,
-      }]
-    : [
-        { label: 'Input Cost', data: chartItems.map(({ cost }) => cost.inputCost), backgroundColor: pal.inputBar, borderRadius: 3 },
-        { label: 'Output Cost', data: chartItems.map(({ cost }) => cost.outputCost), backgroundColor: pal.outputBar, borderRadius: 3 },
-      ];
-
-  const desiredMode = effectiveLog ? 'log' : 'linear';
-  if (chartInstance && lastBarScale === desiredMode) {
-    chartInstance.data.labels = labels;
-    chartInstance.data.datasets = datasets;
-    chartInstance.options.scales.x.min = effectiveLog ? logMin : 0;
-    chartInstance.options.scales.x.ticks.color = pal.text;
-    chartInstance.options.scales.y.ticks.color = pal.text;
-    chartInstance.options.scales.x.grid.color = pal.grid;
-    chartInstance.options.plugins.legend.labels.color = pal.text;
-    chartInstance.update('none');
-    return;
-  }
-
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-
-  lastBarScale = desiredMode;
-  chartInstance = new Chart(canvas.getContext('2d'), {
-    type: 'bar',
-    data: { labels, datasets },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: {
-        legend: {
-          display: true,
-          position: 'top',
-          align: 'end',
-          labels: { color: pal.text, font: { size: 11 }, boxWidth: 10 },
-        },
-        tooltip: {
-          callbacks: {
-            label: c => {
-              const actual = c.dataset.rawValues ? c.dataset.rawValues[c.dataIndex] : c.parsed.x;
-              return `${c.dataset.label}: ${fmtCost(actual)}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          stacked: !effectiveLog,
-          type: effectiveLog ? 'logarithmic' : 'linear',
-          min: effectiveLog ? logMin : 0,
-          grid: { color: pal.grid },
-          ticks: {
-            color: pal.text,
-            font: { size: 10 },
-            maxTicksLimit: 6,
-            autoSkipPadding: 14,
-            callback: v => fmtCost(v),
-          },
-          beginAtZero: !effectiveLog,
-        },
-        y: {
-          stacked: !effectiveLog,
-          grid: { display: false },
-          ticks: { color: pal.text, font: { size: 11 } },
-        },
-      },
-    },
-  });
-}
-
 function updateTokenBadges() {
   document.getElementById('input-display').textContent = fmtNum(state.inputTokens);
   document.getElementById('output-display').textContent = fmtNum(state.outputTokens);
@@ -675,12 +348,12 @@ function renderCalculator() {
 
   renderKpis(byTotal);
   renderCalcTable(byTotal);
-  updateBarChart(byTotal);
+  renderBarChart(byTotal, state, getRenderedScheme() === 'dark');
   updateTokenBadges();
   writeUrlState();
 }
 
-// ── API Pricing Tab ──
+// ── API Pricing View ──
 
 function renderShutdownBadge(dateStr) {
   if (!dateStr) return '<span style="color:var(--text-muted)">—</span>';
@@ -737,114 +410,7 @@ function scrollToPriceRow(modelId) {
 }
 
 function renderPriceScatter() {
-  if (!hasChartJs()) {
-    showChartFallback('price-scatter-chart', '차트 라이브러리(Chart.js)를 불러오지 못해 테이블만 표시합니다.');
-    return;
-  }
-  const canvas = document.getElementById('price-scatter-chart');
-  if (!canvas) return;
-  if (scatterInstance) { scatterInstance.destroy(); scatterInstance = null; }
-
-  const pal = getChartPalette();
-  const pointStyles = { anthropic: 'circle', openai: 'rect', google: 'triangle', xai: 'rectRot' };
-  const filtered = getFilteredPriceModels();
-
-  let minX = Infinity;
-  let maxX = 0;
-
-  const datasets = DEFAULT_DIRECT_PROVIDERS
-    .filter(p => state.priceProviders.has(p))
-    .map(provider => {
-      const grouped = new Map();
-      filtered
-        .filter(m => m.provider === provider)
-        .forEach(m => {
-          const inp = state.priceShowLong && m.long_context ? m.long_context.input_price_per_mtok : m.input_price_per_mtok;
-          const out = state.priceShowLong && m.long_context ? m.long_context.output_price_per_mtok : m.output_price_per_mtok;
-          if (!inp || !out) return;
-          minX = Math.min(minX, inp);
-          maxX = Math.max(maxX, inp);
-          const key = `${inp}|${out}`;
-          if (!grouped.has(key)) grouped.set(key, { x: inp, y: out, names: [], ids: [] });
-          grouped.get(key).names.push(m.name);
-          grouped.get(key).ids.push(m.id);
-        });
-      const points = Array.from(grouped.values());
-      if (!points.length) return null;
-      const col = PROVIDER_CHART_COLORS[provider];
-      return {
-        label: PROVIDER_LABELS[provider],
-        data: points,
-        backgroundColor: col.bg,
-        borderColor: col.border,
-        borderWidth: 1.5,
-        pointStyle: pointStyles[provider] || 'circle',
-        pointRadius: 6,
-        pointHoverRadius: 9,
-      };
-    }).filter(Boolean);
-
-  if (minX < Infinity && maxX > 0) {
-    datasets.push({
-      type: 'line',
-      label: 'Output = 4× Input',
-      data: [{ x: minX, y: minX * 4 }, { x: maxX, y: maxX * 4 }],
-      borderColor: pal.refLine,
-      borderWidth: 1.5,
-      borderDash: [5, 5],
-      pointRadius: 0,
-      pointHoverRadius: 0,
-      fill: false,
-      order: 10,
-    });
-  }
-
-  scatterInstance = new Chart(canvas.getContext('2d'), {
-    type: 'scatter',
-    data: { datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      onClick: (_, elements) => {
-        if (!elements.length) return;
-        const { datasetIndex, index } = elements[0];
-        const point = scatterInstance.data.datasets[datasetIndex]?.data?.[index];
-        if (point?.ids?.length) scrollToPriceRow(point.ids[0]);
-      },
-      plugins: {
-        legend: {
-          display: true,
-          labels: { color: pal.text, font: { size: 11 }, usePointStyle: true, boxWidth: 10 },
-        },
-        tooltip: {
-          filter: item => item.dataset.type !== 'line',
-          callbacks: {
-            label: ctx => {
-              const d = ctx.raw;
-              const ratio = d.x > 0 ? ` (${(d.y / d.x).toFixed(1)}x)` : '';
-              const price = `  In $${d.x.toFixed(3)} / Out $${d.y.toFixed(3)}${ratio}`;
-              if (d.names.length === 1) return `${d.names[0]}${price}`;
-              return [`${d.names.length}개 모델${price}`, ...d.names.map(n => `  • ${n}`)];
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          type: state.scatterScale,
-          title: { display: true, text: 'Input ($/MTok)', color: pal.text, font: { size: 11 } },
-          grid: { color: pal.grid },
-          ticks: { color: pal.text, font: { size: 10 }, maxTicksLimit: 7, autoSkipPadding: 14, callback: v => `$${v}` },
-        },
-        y: {
-          type: state.scatterScale,
-          title: { display: true, text: 'Output ($/MTok)', color: pal.text, font: { size: 11 } },
-          grid: { color: pal.grid },
-          ticks: { color: pal.text, font: { size: 10 }, maxTicksLimit: 7, autoSkipPadding: 10, callback: v => `$${v}` },
-        },
-      },
-    },
-  });
+  renderScatterChart(getFilteredPriceModels(), state, getRenderedScheme() === 'dark', scrollToPriceRow);
 }
 
 function renderPriceTable() {
@@ -865,14 +431,9 @@ function renderPriceTable() {
   const filtered = getFilteredPriceModels().sort((a, b) => {
     if (key === 'input') return sign * (getEffIn(a) - getEffIn(b));
     if (key === 'output') return sign * (getEffOut(a) - getEffOut(b));
-    if (key === 'cache') {
-      const ca = getEffCache(a) ?? Infinity;
-      const cb = getEffCache(b) ?? Infinity;
-      return sign * (ca - cb);
-    }
-    if (key === 'blended') {
-      return sign * (blended3to1(getEffIn(a), getEffOut(a)) - blended3to1(getEffIn(b), getEffOut(b)));
-    }
+    if (key === 'cache') return sign * ((getEffCache(a) ?? Infinity) - (getEffCache(b) ?? Infinity));
+    if (key === 'blended') return sign * (blended3to1(getEffIn(a), getEffOut(a)) - blended3to1(getEffIn(b), getEffOut(b)));
+    if (key === 'context') return sign * ((a.max_context_tokens ?? 0) - (b.max_context_tokens ?? 0));
     const pi = DEFAULT_DIRECT_PROVIDERS.indexOf(a.provider) - DEFAULT_DIRECT_PROVIDERS.indexOf(b.provider);
     if (pi !== 0) return pi;
     return compareModelVersions(a, b);
@@ -882,7 +443,7 @@ function renderPriceTable() {
   if (countEl) countEl.textContent = `${filtered.length} / ${state.models.length}`;
 
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">조건에 맞는 API 모델이 없습니다.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-secondary)">조건에 맞는 API 모델이 없습니다.</td></tr>';
     return;
   }
 
@@ -892,14 +453,13 @@ function renderPriceTable() {
     const out = getEffOut(m);
     const cacheVal = getEffCache(m);
     const blend = blended3to1(inp, out);
-    const cacheCell = cacheVal != null
-      ? fmtPrice(cacheVal)
+    const cacheCell = cacheVal != null ? fmtPrice(cacheVal) : '<span style="color:var(--text-muted)">—</span>';
+    const ctxCell = m.max_context_tokens
+      ? `<span class="ratio-pill">${fmtContextWindow(m.max_context_tokens)}</span>`
       : '<span style="color:var(--text-muted)">—</span>';
-
     const longCell = lc
       ? `<span class="long-inline">&gt;${Math.round(lc.threshold_tokens / 1000)}K · ${fmtPrice(lc.input_price_per_mtok)} / ${fmtPrice(lc.output_price_per_mtok)}</span>`
       : '<span style="color:var(--text-muted)">—</span>';
-
     const chatCell = m.openrouter_id
       ? `<a class="chat-link" href="https://openrouter.ai/chat?models=${encodeURIComponent(m.openrouter_id)}" target="_blank" rel="noopener">Try ↗</a>`
       : '<span style="color:var(--text-muted)">—</span>';
@@ -912,6 +472,7 @@ function renderPriceTable() {
           <span class="provider-tag">${sanitize(PROVIDER_LABELS[m.provider] || m.provider)}</span>
         </div>
       </td>
+      <td class="num" data-label="Context">${ctxCell}</td>
       <td class="num" data-label="Input ($/MTok)">${fmtPrice(inp)}</td>
       <td class="num" data-label="Output ($/MTok)">${fmtPrice(out)}</td>
       <td class="num cost-muted" data-label="Cache Read">${cacheCell}</td>
@@ -923,7 +484,7 @@ function renderPriceTable() {
   }).join('');
 }
 
-// ── Open Models CSP Matrix Tab ──
+// ── Open Models View ──
 
 function cspMetric(data, bestBy) {
   if (!data) return null;
@@ -1062,15 +623,11 @@ function switchTab(tab, focusTab = false) {
 }
 
 function refreshChartColors() {
-  if (chartInstance && state.models.length) {
-    renderCalculator();
-  }
-  if (state.activeTab === 'prices') {
-    renderPriceScatter();
-  }
+  if (hasActiveBarChart() && state.models.length) renderCalculator();
+  if (state.activeTab === 'prices') renderPriceScatter();
 }
 
-// ── Event Handlers ──
+// ── Control Sync & Events ──
 
 function syncCalcControls() {
   const isReq = state.inputMode === 'req';
@@ -1170,21 +727,26 @@ function syncOtherTabControls() {
 }
 
 function resetCalculator() {
-  state.inputMode = 'req';
-  state.inputTokens = 12_000;
-  state.outputTokens = 1_000;
-  state.requestCount = 10_000;
-  state.cacheHitRate = 0;
-  state.batchMode = false;
-  state.contextMode = 'auto';
-  state.barScale = 'linear';
-  state.calcSort = { key: 'total', dir: 'asc' };
+  Object.assign(state, {
+    inputMode: 'req',
+    inputTokens: 12_000,
+    outputTokens: 1_000,
+    requestCount: 10_000,
+    cacheHitRate: 0,
+    batchMode: false,
+    contextMode: 'auto',
+    barScale: 'linear',
+    calcSort: { key: 'total', dir: 'asc' },
+    calcQuery: '',
+  });
   state.pinnedIds.clear();
   state.activeProviders = new Set(DEFAULT_DIRECT_PROVIDERS);
   state.manualCsps.clear();
-  state.activeFamilies = new Set();
-  state.calcQuery = '';
-  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  state.activeFamilies.clear();
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
   syncCalcControls();
   renderCalculator();
 }
@@ -1200,7 +762,6 @@ async function copyMarkdown(text, label) {
 
 function bindEvents() {
   document.getElementById('theme-btn').addEventListener('click', toggleTheme);
-
   window.addEventListener('storage', e => {
     if (e.key === STORAGE_THEME_KEY) applyScheme(e.newValue);
   });
@@ -1219,7 +780,6 @@ function bindEvents() {
     }
   });
 
-  // Mobile collapsible calculator rail toggle
   document.getElementById('mobile-calc-toggle').addEventListener('click', e => {
     const rail = document.getElementById('control-rail');
     const collapsed = rail.classList.toggle('mobile-collapsed');
@@ -1227,7 +787,6 @@ function bindEvents() {
     e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
   });
 
-  // Global '/' shortcut to focus active tab's search input
   document.addEventListener('keydown', e => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
@@ -1237,7 +796,6 @@ function bindEvents() {
     document.getElementById(map[state.activeTab])?.focus();
   });
 
-  // WAI-ARIA Tabs: click + ArrowLeft/ArrowRight/Home/End keyboard navigation
   TAB_ORDER.forEach((tab, idx) => {
     const btn = document.getElementById(`tab-btn-${tab}`);
     btn.addEventListener('click', () => switchTab(tab));
@@ -1254,16 +812,12 @@ function bindEvents() {
     });
   });
 
-  // Copy Markdown buttons
   document.getElementById('calc-copy-md').addEventListener('click', () => {
     const md = rowsToMarkdown(
       ['Model', 'Provider', 'Input Cost', 'Output Cost', 'Total Cost'],
       lastCalcSorted.map(({ m, cost }) => [
-        m.name,
-        PROVIDER_LABELS[m.provider] || m.provider,
-        fmtCost(cost.inputCost),
-        fmtCost(cost.outputCost),
-        fmtCost(cost.totalCost),
+        m.name, PROVIDER_LABELS[m.provider] || m.provider,
+        fmtCost(cost.inputCost), fmtCost(cost.outputCost), fmtCost(cost.totalCost),
       ]),
     );
     copyMarkdown(md, `계산기 (${lastCalcSorted.length}개)`);
@@ -1271,19 +825,14 @@ function bindEvents() {
 
   document.getElementById('prices-copy-md').addEventListener('click', () => {
     const md = rowsToMarkdown(
-      ['Model', 'Provider', 'Input ($/MTok)', 'Output ($/MTok)', 'Cache Read', 'Blended (3:1)'],
+      ['Model', 'Provider', 'Context', 'Input ($/MTok)', 'Output ($/MTok)', 'Cache Read', 'Blended (3:1)'],
       lastPriceFiltered.map(m => {
         const useLong = state.priceShowLong && m.long_context != null;
         const inp = useLong ? m.long_context.input_price_per_mtok : m.input_price_per_mtok;
         const out = useLong ? m.long_context.output_price_per_mtok : m.output_price_per_mtok;
-        const cache = getEffectiveCacheReadPrice(m, useLong);
         return [
-          m.name,
-          PROVIDER_LABELS[m.provider] || m.provider,
-          fmtPrice(inp),
-          fmtPrice(out),
-          fmtPrice(cache),
-          fmtPrice(blended3to1(inp, out)),
+          m.name, PROVIDER_LABELS[m.provider] || m.provider, fmtContextWindow(m.max_context_tokens),
+          fmtPrice(inp), fmtPrice(out), fmtPrice(getEffectiveCacheReadPrice(m, useLong)), fmtPrice(blended3to1(inp, out)),
         ];
       }),
     );
@@ -1295,17 +844,12 @@ function bindEvents() {
     const md = rowsToMarkdown(
       ['Model', 'Family', 'AWS Bedrock', 'GCP Model Garden', 'Azure AI Foundry'],
       lastOpenFiltered.map(m => [
-        m.name,
-        OPEN_FAMILY_LABELS[m.family] || m.family,
-        fmtCsp(m.aws),
-        fmtCsp(m.gcp),
-        fmtCsp(m.azure),
+        m.name, OPEN_FAMILY_LABELS[m.family] || m.family, fmtCsp(m.aws), fmtCsp(m.gcp), fmtCsp(m.azure),
       ]),
     );
     copyMarkdown(md, `오픈 모델 (${lastOpenFiltered.length}개)`);
   });
 
-  // Dual Input Mode (Per Req vs Raw Total)
   document.getElementById('mode-req').addEventListener('click', () => {
     if (state.inputMode === 'req') return;
     state.inputMode = 'req';
@@ -1322,12 +866,11 @@ function bindEvents() {
     renderCalculator();
   });
 
-  // Calculator inputs & presets
   document.getElementById('input-tokens').addEventListener('input', e => {
     const val = parseInt(e.target.value, 10);
     if (!Number.isNaN(val) && val >= 0) {
       state.inputTokens = val;
-      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.preset-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       renderCalculator();
     }
   });
@@ -1336,7 +879,7 @@ function bindEvents() {
     const val = parseInt(e.target.value, 10);
     if (!Number.isNaN(val) && val >= 0) {
       state.outputTokens = val;
-      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.preset-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       renderCalculator();
     }
   });
@@ -1379,11 +922,9 @@ function bindEvents() {
   document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => {
-      const inp = parseInt(btn.dataset.in, 10);
-      const out = parseInt(btn.dataset.out, 10);
       state.inputMode = 'req';
-      state.inputTokens = inp;
-      state.outputTokens = out;
+      state.inputTokens = parseInt(btn.dataset.in, 10);
+      state.outputTokens = parseInt(btn.dataset.out, 10);
       state.contextMode = 'auto';
       document.querySelectorAll('.preset-btn').forEach(b => {
         const on = b === btn;
@@ -1415,15 +956,12 @@ function bindEvents() {
     renderCalculator();
   });
 
-  // Sortable button headers (native <button> supports Enter/Space automatically)
   document.querySelectorAll('button[data-calc-sort]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.calcSort;
-      if (state.calcSort.key === key) {
-        state.calcSort.dir = state.calcSort.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        state.calcSort = { key, dir: 'asc' };
-      }
+      state.calcSort = state.calcSort.key === key
+        ? { key, dir: state.calcSort.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: 'asc' };
       renderCalculator();
     });
   });
@@ -1470,18 +1008,13 @@ function bindEvents() {
   document.querySelectorAll('.chip[data-family]').forEach(chip => {
     chip.addEventListener('click', () => {
       const f = chip.dataset.family;
-      if (state.activeFamilies.has(f)) {
-        state.activeFamilies.delete(f);
-      } else {
-        state.activeFamilies.add(f);
-      }
+      if (state.activeFamilies.has(f)) state.activeFamilies.delete(f);
+      else state.activeFamilies.add(f);
       if (state.activeFamilies.size > 0) {
         CSP_PROVIDERS.forEach(p => state.activeProviders.add(p));
       } else {
         CSP_PROVIDERS.forEach(p => {
-          if (!state.manualCsps.has(p) && state.activeProviders.size > 1) {
-            state.activeProviders.delete(p);
-          }
+          if (!state.manualCsps.has(p) && state.activeProviders.size > 1) state.activeProviders.delete(p);
         });
       }
       syncCalcControls();
@@ -1489,7 +1022,7 @@ function bindEvents() {
     });
   });
 
-  // API Pricing controls
+  // API Pricing events
   document.getElementById('prices-search').addEventListener('input', e => {
     state.priceQuery = e.target.value;
     renderPriceScatter();
@@ -1500,13 +1033,9 @@ function bindEvents() {
   document.querySelectorAll('button[data-price-sort]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.priceSort;
-      if (key === 'default') {
-        state.priceSort = { key: 'default', dir: 'asc' };
-      } else if (state.priceSort.key === key) {
-        state.priceSort.dir = state.priceSort.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        state.priceSort = { key, dir: 'asc' };
-      }
+      if (key === 'default') state.priceSort = { key: 'default', dir: 'asc' };
+      else if (state.priceSort.key === key) state.priceSort.dir = state.priceSort.dir === 'asc' ? 'desc' : 'asc';
+      else state.priceSort = { key, dir: 'asc' };
       renderPriceTable();
       writeUrlState();
     });
@@ -1518,7 +1047,6 @@ function bindEvents() {
     renderPriceScatter();
     writeUrlState();
   });
-
   document.getElementById('scatter-scale-linear').addEventListener('click', () => {
     state.scatterScale = 'linear';
     syncOtherTabControls();
@@ -1556,7 +1084,7 @@ function bindEvents() {
     writeUrlState();
   });
 
-  // Open Models controls
+  // Open Models events
   document.getElementById('open-search').addEventListener('input', e => {
     state.openQuery = e.target.value;
     renderOpenModelsMatrix();
@@ -1566,13 +1094,9 @@ function bindEvents() {
   document.querySelectorAll('button[data-open-sort]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.openSort;
-      if (key === 'default') {
-        state.openSort = { key: 'default', dir: 'asc' };
-      } else if (state.openSort.key === key) {
-        state.openSort.dir = state.openSort.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        state.openSort = { key, dir: 'asc' };
-      }
+      if (key === 'default') state.openSort = { key: 'default', dir: 'asc' };
+      else if (state.openSort.key === key) state.openSort.dir = state.openSort.dir === 'asc' ? 'desc' : 'asc';
+      else state.openSort = { key, dir: 'asc' };
       renderOpenModelsMatrix();
       writeUrlState();
     });
@@ -1612,7 +1136,7 @@ function bindEvents() {
 // ── Init ──
 
 async function init() {
-  readUrlState();
+  applySearchParamsToState(state, window.location.search);
   syncThemeButton();
   bindEvents();
   syncCalcControls();
@@ -1671,9 +1195,7 @@ async function init() {
     }
 
     renderCalculator();
-    if (state.activeTab !== 'calculator') {
-      switchTab(state.activeTab);
-    }
+    if (state.activeTab !== 'calculator') switchTab(state.activeTab);
   } catch (e) {
     const tbody = document.getElementById('model-tbody');
     if (tbody) {

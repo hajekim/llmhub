@@ -721,14 +721,119 @@ def write_history(before_sha: str, counts: dict, changes: list[str], data: dict,
     print(f"[OK] HISTORY.md 갱신 ({date_str})")
 
 
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+
+
+def fetch_openrouter_models() -> list[dict]:
+    """OpenRouter 공개 모델 카탈로그 JSON 조회 (xAI 수집 및 openrouter_id/max_context_tokens 보강용)."""
+    try:
+        resp = requests.get(OPENROUTER_MODELS_URL, headers=HEADERS, timeout=20)
+        resp.raise_for_status()
+        return [m for m in resp.json().get("data", []) if ":" not in m.get("id", "")]
+    except Exception as e:
+        print(f"[WARN] OpenRouter fetch failed: {e}", file=sys.stderr)
+        return []
+
+
+def scrape_xai(or_models: list[dict] | None = None) -> list[dict]:
+    """OpenRouter 구조화 JSON에서 xAI(Grok) 최신 채팅 모델 가격 및 컨텍스트 수집."""
+    if or_models is None:
+        or_models = fetch_openrouter_models()
+    models_by_name: dict[str, dict] = {}
+    SKIP_KW = {"vision", "image", "audio", "beta", "free"}
+
+    for m in or_models:
+        mid = m.get("id", "")
+        if not mid.startswith("x-ai/grok-"):
+            continue
+        slug = mid.split("/", 1)[1]
+        if any(kw in slug.lower() for kw in SKIP_KW):
+            continue
+        pricing = m.get("pricing") or {}
+        try:
+            inp = round(float(pricing.get("prompt", -1)) * 1_000_000, 6)
+            out = round(float(pricing.get("completion", -1)) * 1_000_000, 6)
+        except (TypeError, ValueError):
+            continue
+        if inp < 0 or out < 0 or out < inp:
+            continue
+        # 표시명 정규화: "x-ai/grok-4.7" -> "Grok 4.7", "x-ai/grok-4.20-multi-agent" -> "Grok 4.20 Multi-Agent"
+        raw_name = (m.get("name") or "").split(":", 1)[-1].strip()
+        if not raw_name.lower().startswith("grok"):
+            parts = slug.split("-")
+            raw_name = "Grok " + " ".join(p.title() if not p[0].isdigit() else p for p in parts[1:])
+        if raw_name in models_by_name:
+            continue
+        model_id = re.sub(r"[^a-z0-9]+", "-", raw_name.lower()).strip("-")
+        entry: dict = {
+            "id": model_id,
+            "name": raw_name,
+            "provider": "xai",
+            "input_price_per_mtok": inp,
+            "output_price_per_mtok": out,
+            "deprecated": False,
+            "openrouter_id": mid,
+        }
+        ctx = m.get("context_length")
+        if isinstance(ctx, int) and ctx > 0:
+            entry["max_context_tokens"] = ctx
+        cache_raw = pricing.get("input_cache_read")
+        if cache_raw is not None:
+            try:
+                cache_val = round(float(cache_raw) * 1_000_000, 6)
+                if 0 <= cache_val <= inp:
+                    entry["cache_read_price_per_mtok"] = cache_val
+            except (TypeError, ValueError):
+                pass
+        models_by_name[raw_name] = entry
+
+    models = list(models_by_name.values())
+    print(f"[xAI] {len(models)} models")
+    return models
+
+
+def enrich_with_openrouter(data: dict, or_models: list[dict]) -> int:
+    """OpenRouter 카탈로그를 사용해 누락된 openrouter_id 및 max_context_tokens 자동 보강."""
+    if not or_models:
+        return 0
+    norm = lambda s: re.sub(r"[^a-z0-9]+", "", s.lower())
+    by_id = {m["id"]: m for m in or_models}
+    by_norm: dict[str, dict] = {}
+    for m in or_models:
+        slug = m["id"].split("/", 1)[-1]
+        by_norm.setdefault(norm(slug), m)
+        display_name = (m.get("name") or "").split(":", 1)[-1]
+        if display_name:
+            by_norm.setdefault(norm(display_name), m)
+
+    enriched = 0
+    for m in data.get("models", []):
+        cand = by_id.get(m.get("openrouter_id", "")) or by_norm.get(norm(m["name"])) or by_norm.get(norm(m["id"]))
+        if not cand:
+            continue
+        updated = False
+        if not m.get("openrouter_id"):
+            m["openrouter_id"] = cand["id"]
+            updated = True
+        ctx = cand.get("context_length")
+        if isinstance(ctx, int) and ctx > 0 and m.get("max_context_tokens") != ctx:
+            m["max_context_tokens"] = ctx
+            updated = True
+        if updated:
+            enriched += 1
+    return enriched
+
+
 def main():
     before_sha = os.environ.get("BEFORE_SHA", "unknown")
     existing = load_existing()
+    or_models = fetch_openrouter_models()
     counts = {}
     anthropic = scrape_anthropic(); counts["anthropic"] = len(anthropic)
     openai    = scrape_openai();    counts["openai"]    = len(openai)
     google    = scrape_google();    counts["google"]    = len(google)
-    scraped   = anthropic + openai + google
+    xai       = scrape_xai(or_models); counts["xai"]    = len(xai)
+    scraped   = anthropic + openai + google + xai
 
     if not scraped:
         print("[ERROR] 모든 스크래퍼 실패 — prices.json 유지", file=sys.stderr)
@@ -744,14 +849,18 @@ def main():
         sys.exit(1)
 
     merged, changes = merge(existing, scraped)
+    enriched_count = enrich_with_openrouter(merged, or_models)
+    if enriched_count:
+        print(f"[OpenRouter] {enriched_count}개 모델 메타데이터(openrouter_id / max_context_tokens) 보강")
 
-    if changes:
+    if changes or enriched_count:
         save(merged)
         if os.environ.get("GITHUB_ACTIONS") == "true" or "--write-summary" in sys.argv:
             summary_path = ROOT / "price_changes.txt"
-            summary_path.write_text("\n".join(changes), encoding="utf-8")
-        print(f"[변경] {len(changes)}건:\n" + "\n".join(changes))
-        write_history(before_sha, counts, changes, merged, success=True)
+            summary_path.write_text("\n".join(changes) if changes else f"메타데이터 보강 {enriched_count}건", encoding="utf-8")
+        if changes:
+            print(f"[변경] {len(changes)}건:\n" + "\n".join(changes))
+            write_history(before_sha, counts, changes, merged, success=True)
     else:
         print("[변경 없음] prices.json 및 HISTORY.md 유지")
         if "--always-history" in sys.argv:

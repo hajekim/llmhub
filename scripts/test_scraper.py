@@ -1,7 +1,10 @@
 from datetime import date
 from unittest.mock import MagicMock, patch
 import pytest
-from scrape_prices import parse_price, merge, validate_scraped, _changes_to_table, scrape_anthropic, scrape_openai, scrape_google
+from scrape_prices import (
+    parse_price, merge, validate_scraped, _changes_to_table,
+    scrape_anthropic, scrape_openai, scrape_google, scrape_xai, enrich_with_openrouter,
+)
 
 
 def test_parse_price_standard():
@@ -219,3 +222,30 @@ def test_changes_to_table_includes_cache_and_status():
     ])
     assert "| Claude Opus 5.6 | 캐시 | $0.000 | $0.200 | — |" in md
     assert "| Old Model | 상태 |" in md
+
+def test_scrape_xai_and_enrich_from_openrouter():
+    sample_or = [
+        {
+            "id": "x-ai/grok-4.7",
+            "name": "xAI: Grok 4.7",
+            "context_length": 256000,
+            "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "0.0000005"},
+        },
+        {
+            "id": "google/gemini-4-neon",
+            "name": "Google: Gemini 4 Neon",
+            "context_length": 1048576,
+            "pricing": {"prompt": "0.000003", "completion": "0.000015"},
+        },
+    ]
+    xai_models = scrape_xai(sample_or)
+    assert len(xai_models) == 1
+    assert xai_models[0]["name"] == "Grok 4.7"
+    assert xai_models[0]["max_context_tokens"] == 256000
+    assert xai_models[0]["cache_read_price_per_mtok"] == 0.5
+
+    data = {"models": [{"id": "gemini-4-neon", "name": "Gemini 4 Neon", "provider": "google"}]}
+    cnt = enrich_with_openrouter(data, sample_or)
+    assert cnt == 1
+    assert data["models"][0]["openrouter_id"] == "google/gemini-4-neon"
+    assert data["models"][0]["max_context_tokens"] == 1048576

@@ -32,5 +32,8 @@ jobs:
       - name: Check JS syntax & run unit tests
         run: |
           node --check app.js
+          node --check src/constants.js
           node --check src/calc.js
+          node --check src/state.js
+          node --check src/charts.js
           node --test src/calc.test.mjs

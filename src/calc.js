@@ -3,10 +3,21 @@
  * Framework-free ES module so both browser (app.js) and Node (`node --test`) can import it.
  */
 
-export const DEFAULT_DIRECT_PROVIDERS = ['anthropic', 'openai', 'google', 'xai'];
-export const CSP_PROVIDERS = ['aws', 'gcp', 'azure'];
-export const OPEN_FAMILY_ORDER = ['meta', 'mistral', 'deepseek', 'qwen', 'gemma', 'grok'];
-export const MAX_PINNED = 4;
+export {
+  CSP_PROVIDERS,
+  DEFAULT_DIRECT_PROVIDERS,
+  MAX_PINNED,
+  OPEN_FAMILY_ORDER,
+} from './constants.js';
+
+export function fmtContextWindow(tokens) {
+  if (!tokens || tokens <= 0) return '—';
+  if (tokens >= 1_000_000) {
+    const m = tokens / 1_000_000;
+    return (Number.isInteger(m) ? m : m.toFixed(1)) + 'M';
+  }
+  return Math.round(tokens / 1000) + 'K';
+}
 
 export function fmtCost(n) {
   if (n >= 1_000_000_000) return '$' + (n / 1_000_000_000).toFixed(2) + 'B';
@@ -128,6 +139,12 @@ export function calcModelCost(model, opts) {
 
   const inputCost = totalIn * (effectiveInputPrice * batchFactor / 1_000_000);
   const outputCost = totalOut * (outputPrice * batchFactor / 1_000_000);
+  const exceedsContext = (
+    inputMode === 'req'
+    && model.max_context_tokens > 0
+    && (inputTokens + outputTokens) > model.max_context_tokens
+  );
+
   return {
     inputCost,
     outputCost,
@@ -135,6 +152,7 @@ export function calcModelCost(model, opts) {
     isLongContext,
     usedCache: hitRatio > 0 && hasCache,
     usedBatch: batchMode,
+    exceedsContext,
     thresholdK: lc ? Math.round((lc.threshold_tokens || 200_000) / 1000) : null,
   };
 }

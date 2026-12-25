@@ -6,6 +6,7 @@ import {
   calcModelCost,
   compareModelVersions,
   daysUntil,
+  fmtContextWindow,
   fmtCost,
   fmtPrice,
   getEffectiveCacheReadPrice,
@@ -13,6 +14,11 @@ import {
   isTiedForBest,
   rowsToMarkdown,
 } from './calc.js';
+import {
+  applySearchParamsToState,
+  createInitialState,
+  serializeStateToQuery,
+} from './state.js';
 
 test('calcModelCost: Per Req mode scales by requestCount and auto-applies Long Context', () => {
   const model = {
@@ -108,4 +114,31 @@ test('isModelRetired, calcMedian, isTiedForBest, fmtCost, blended3to1, rowsToMar
   assert.equal(fmtPrice(0.075), '$0.075');
   assert.equal(blended3to1(1, 5), 2);
   assert.match(rowsToMarkdown(['A', 'B'], [['1', '2']]), /\| A \| B \|/);
+  assert.equal(fmtContextWindow(1_048_576), '1.0M');
+  assert.equal(fmtContextWindow(256_000), '256K');
+});
+
+test('calcModelCost flags exceedsContext when Per Req tokens exceed max_context_tokens', () => {
+  const m = { input_price_per_mtok: 1, output_price_per_mtok: 2, max_context_tokens: 200_000 };
+  const ok = calcModelCost(m, { inputMode: 'req', inputTokens: 100_000, outputTokens: 2_000, requestCount: 1 });
+  assert.equal(ok.exceedsContext, false);
+  const over = calcModelCost(m, { inputMode: 'req', inputTokens: 250_000, outputTokens: 2_000, requestCount: 1 });
+  assert.equal(over.exceedsContext, true);
+  const raw = calcModelCost(m, { inputMode: 'raw', inputTokens: 1_000_000, outputTokens: 0 });
+  assert.equal(raw.exceedsContext, false);
+});
+
+test('URL state roundtrip: ?f= alone enables CSP providers and preserves sort/batch/cache', () => {
+  const s = createInitialState();
+  applySearchParamsToState(s, '?f=deepseek&cache=50&batch=1&sort=input:desc');
+  assert.equal(s.activeProviders.has('aws'), true);
+  assert.equal(s.activeProviders.has('gcp'), true);
+  assert.equal(s.cacheHitRate, 50);
+  assert.equal(s.batchMode, true);
+  assert.deepEqual(s.calcSort, { key: 'input', dir: 'desc' });
+
+  const qs = serializeStateToQuery(s);
+  assert.match(qs, /cache=50/);
+  assert.match(qs, /batch=1/);
+  assert.match(qs, /sort=input%3Adesc/);
 });
