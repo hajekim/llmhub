@@ -17,7 +17,7 @@ export default function SvgBarChart({ items, scale }: Props) {
   if (!items.length) {
     return (
       <div class="text-muted-foreground flex h-40 items-center justify-center text-xs">
-        표시할 모델이 없습니다.
+        No models to display.
       </div>
     );
   }
@@ -39,7 +39,7 @@ export default function SvgBarChart({ items, scale }: Props) {
   };
 
   return (
-    <div class="space-y-2.5" role="region" aria-label="최저가 또는 고정 모델 비용 비교 막대 차트">
+    <div class="space-y-2.5" role="region" aria-label="Model cost comparison bar chart">
       <div class="text-muted-foreground flex items-center justify-end gap-4 text-[11px]">
         {useLog ? (
           <span class="inline-flex items-center gap-1.5">

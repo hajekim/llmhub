@@ -34,27 +34,27 @@ DIRECT_ZDR_POLICIES: dict[str, dict[str, str]] = {
     "anthropic": {
         "status": "enterprise_only",
         "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
-        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외).",
+        "note": "Requires commercial ZDR approval (applies to Messages and Token Counting API; excludes Batch, Files, and Workbench).",
     },
     "anthropic_covered": {
         "status": "unsupported",
         "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
-        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요).",
+        "note": "Anthropic Covered Models exception (30-day safety retention by default; requires separate EFS ZDR approval and isolated workspace).",
     },
     "openai": {
         "status": "enterprise_only",
         "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
-        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외).",
+        "note": "Requires enterprise ZDR approval (stateless Responses/Chat with store=false; excludes Batch, Files, and Assistants).",
     },
     "google": {
         "status": "enterprise_only",
         "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
-        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요).",
+        "note": "Requires Google Cloud abuse monitoring exception (context caching and Google Search grounding must be disabled).",
     },
     "xai": {
         "status": "unknown",
         "policy_url": "https://docs.grok.com/developers/models",
-        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요).",
+        "note": "ZDR terms are not specified in public API docs (verify team console settings and enterprise DPA).",
     },
 }
 
@@ -62,27 +62,27 @@ CSP_ZDR_POLICIES: dict[str, dict[str, str]] = {
     "aws": {
         "status": "supported",
         "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
-        "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인).",
+        "note": "Covered by AWS Bedrock data protection policy (with Model Invocation Logging disabled; see privacy FAQ).",
     },
     "aws_anthropic_covered": {
         "status": "enterprise_only",
         "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
-        "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요.",
+        "note": "Hosted on AWS Bedrock, but check with your account team whether Anthropic Covered Models retention applies.",
     },
     "gcp": {
         "status": "enterprise_only",
         "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
-        "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건).",
+        "note": "Processed within Vertex AI region; strict ZDR requires Google Cloud abuse monitoring exception (partner terms apply).",
     },
     "azure": {
         "status": "enterprise_only",
         "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
-        "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요.",
+        "note": "Not used for model training; strict ZDR requires Azure AI Foundry Modified Abuse Monitoring approval.",
     },
     "azure_anthropic": {
         "status": "enterprise_only",
         "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
-        "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요.",
+        "note": "Anthropic processes Claude requests in Microsoft Foundry; verify commercial ZDR agreement and Covered Models terms.",
     },
 }
 
@@ -130,7 +130,7 @@ def resolve_direct_zdr(model: dict[str, Any]) -> dict[str, str]:
     return {
         "status": "unknown",
         "policy_url": "https://llm.haje.dev/",
-        "note": "공식 ZDR 정책 미확인.",
+        "note": "Official ZDR policy not verified.",
     }
 
 

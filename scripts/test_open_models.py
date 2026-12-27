@@ -71,7 +71,7 @@ def test_refresh_updates_prices_preserves_missing_and_adds_new():
     assert by_id["mistral-medium-3"]["aws"] == {"input": 0.5, "output": 1.5}
     assert by_id["mistral-medium-3"]["gcp"] == {"input": 0.4, "output": 2.0}
     # Newly added Grok 4.7 with Global note on AWS
-    assert by_id["grok-4-7"]["aws"] == {"input": 2.0, "output": 6.0, "note": "Global 기준"}
+    assert by_id["grok-4-7"]["aws"] == {"input": 2.0, "output": 6.0, "note": "Global"}
     assert any("Grok 4.20 (GCP)" in c for c in changes)
     assert any("신규 모델 Grok 4.7" in c for c in changes)
     assert isinstance(warnings, list)

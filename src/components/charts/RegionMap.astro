@@ -96,12 +96,12 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
         </span>
       )}
       <span class="text-muted-foreground font-mono">
-        {chipList.length > 0 ? `확인된 리전 ${chipList.length}개` : "글로벌 단일 엔드포인트 제공"}
+        {chipList.length > 0 ? `${chipList.length} regions` : "Global endpoint only"}
       </span>
     </div>
 
     {showFilter && (
-      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="지도 프로바이더 필터">
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Map provider filter">
         <button
           type="button"
           data-map-filter="all"
@@ -130,7 +130,7 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
       viewBox={`0 0 ${W} ${H}`}
       class="mx-auto block h-auto max-h-[300px] w-full select-none"
       role="group"
-      aria-label="지원 클라우드 리전 세계 지도"
+      aria-label="Supported cloud regions world map"
     >
       <g stroke="var(--border)" stroke-width="0.6" stroke-dasharray="3 4" opacity="0.5">
         {latLines.map(y => <line x1="0" y1={y} x2={W} y2={y} />)}
@@ -193,9 +193,7 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
       aria-live="polite"
       class="text-muted-foreground mt-1.5 min-h-[1.25rem] truncate px-1 font-mono text-[11px]"
     >
-      {pins.length > 0
-        ? "리전 포인트에 마우스를 올리거나 키보드로 포커스하면 상세 정보를 표시합니다."
-        : "이 모델은 개별 리전 지정 없이 글로벌 API 엔드포인트로 제공됩니다."}
+      {pins.length === 0 ? "Global endpoint only" : ""}
     </div>
   </div>
 

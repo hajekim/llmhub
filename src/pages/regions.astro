@@ -35,9 +35,9 @@ const explorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m =
 
 <Layout
   title="Region Map — LLMHub | llm.haje.dev"
-  description="전체 LLM 모델의 Direct API 및 AWS Bedrock, GCP Vertex AI, Azure AI Foundry 지원 리전과 ZDR 상태를 세계 지도에서 한눈에 탐색합니다."
+  description="Explore supported regions and ZDR status across Direct APIs, AWS Bedrock, GCP Vertex AI, and Azure AI Foundry on a world map."
   apiLastUpdated={catalog.apiLastUpdated}
 >
-  <h1 class="sr-only">전체 LLM 모델 지원 리전 세계 지도</h1>
+  <h1 class="sr-only">Global LLM Region Map</h1>
   <RegionExplorerIsland client:load landPath={landPath} models={explorerModels} />
 </Layout>

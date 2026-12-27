@@ -19,9 +19,9 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
     pricingUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
     endpointUrl: "https://api.anthropic.com/v1/messages",
     authHeader: "x-api-key: $ANTHROPIC_API_KEY",
-    regionTier: "Direct Global (AWS Bedrock / GCP Vertex AI 병행 제공)",
+    regionTier: "Direct Global (also on AWS Bedrock / GCP Vertex AI)",
     regionDocsUrl: "https://docs.aws.amazon.com/bedrock/latest/userguide/models-regions.html",
-    regionDocsLabel: "AWS Bedrock 리전 지원표 확인",
+    regionDocsLabel: "AWS Bedrock Regions",
   },
   openai: {
     label: "OpenAI",
@@ -29,9 +29,9 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
     pricingUrl: "https://developers.openai.com/api/docs/pricing",
     endpointUrl: "https://api.openai.com/v1/responses",
     authHeader: "Authorization: Bearer $OPENAI_API_KEY",
-    regionTier: "Direct Global (Azure AI Foundry 리전 별도 제공)",
+    regionTier: "Direct Global (also on Azure AI Foundry)",
     regionDocsUrl: "https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/concepts/models",
-    regionDocsLabel: "Azure AI Foundry 모델 지원표 확인",
+    regionDocsLabel: "Azure AI Foundry Models",
   },
   google: {
     label: "Google",
@@ -40,9 +40,9 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
     endpointUrl:
       "https://aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/global/publishers/google/models/{MODEL_ID}:generateContent",
     authHeader: "Authorization: Bearer $(gcloud auth print-access-token)",
-    regionTier: "Global 표준가 (Non-global 단일 리전 +10% 할증)",
+    regionTier: "Global standard pricing (+10% for single-region endpoints)",
     regionDocsUrl: "https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations",
-    regionDocsLabel: "Vertex AI 공식 리전 지원표 확인",
+    regionDocsLabel: "Vertex AI Regions",
   },
   xai: {
     label: "xAI",
@@ -50,9 +50,9 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
     pricingUrl: "https://docs.x.ai/developers/models",
     endpointUrl: "https://api.x.ai/v1/chat/completions",
     authHeader: "Authorization: Bearer $XAI_API_KEY",
-    regionTier: "Direct Global (일부 모델 GCP Vertex / Azure Foundry 제공)",
+    regionTier: "Direct Global (select models on GCP Vertex / Azure Foundry)",
     regionDocsUrl: "https://docs.x.ai/developers/models",
-    regionDocsLabel: "xAI 공식 모델 문서 확인",
+    regionDocsLabel: "xAI Model Docs",
   },
 };
 

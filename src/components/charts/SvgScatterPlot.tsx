@@ -52,7 +52,7 @@ export default function SvgScatterPlot({
   if (!points.length) {
     return (
       <div class="text-muted-foreground flex h-56 items-center justify-center text-xs">
-        표시할 산점도 데이터가 없습니다.
+        No scatter plot data.
       </div>
     );
   }
@@ -103,7 +103,7 @@ export default function SvgScatterPlot({
         viewBox={`0 0 ${W} ${H}`}
         class="h-auto w-full select-none"
         role="group"
-        aria-label="입력 대비 출력 단가 포지셔닝 산점도"
+        aria-label="Input vs output price positioning scatter plot"
       >
         {yTicks.map(t => {
           const cy = mapY(t);
@@ -208,7 +208,7 @@ export default function SvgScatterPlot({
         <div class="font-mono text-foreground h-5 max-w-full truncate">
           {hovered
             ? `${hovered.names.join(", ")} · In ${fmtPrice(hovered.x)} / Out ${fmtPrice(hovered.y)} (${(hovered.y / hovered.x).toFixed(1)}x)`
-            : "점을 클릭하거나 키보드로 선택하면 하단 모델 행으로 이동합니다."}
+            : ""}
         </div>
       </div>
     </div>

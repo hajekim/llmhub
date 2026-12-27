@@ -41,7 +41,7 @@ def test_parse_google_locations_html_extracts_gemini_claude_and_grok():
 def test_resolve_direct_zdr_policies_and_covered_models():
     covered = ed.resolve_direct_zdr({"id": "claude-opus-5-6", "provider": "anthropic"})
     assert covered["status"] == "unsupported"
-    assert "30일" in covered["note"]
+    assert "30-day" in covered["note"]
 
     standard = ed.resolve_direct_zdr({"id": "claude-sonnet-4-6", "provider": "anthropic"})
     assert standard["status"] == "enterprise_only"

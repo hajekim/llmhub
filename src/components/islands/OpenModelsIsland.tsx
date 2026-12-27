@@ -116,9 +116,9 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     try {
       await navigator.clipboard.writeText(md);
-      setCopiedMsg(`Markdown 복사됨 (${filtered.length}개)`);
+      setCopiedMsg(`Copied (${filtered.length})`);
     } catch {
-      setCopiedMsg("복사 실패");
+      setCopiedMsg("Copy failed");
     }
     copyTimerRef.current = setTimeout(() => setCopiedMsg(""), 2000);
   };
@@ -131,7 +131,7 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
           role="status"
           class="rounded-md border border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] px-3.5 py-2.5 text-xs text-[var(--warn)]"
         >
-          오픈 모델(CSP) 데이터 기준일은 <strong class="font-mono">{lastUpdated}</strong> ({ageDays}일 전)입니다. 최신 요금은 하단 공식 출처 링크에서 확인하세요.
+          Open Models (CSP) data is as of <strong class="font-mono">{lastUpdated}</strong> ({ageDays} days ago). Check official sources below for latest rates.
         </div>
       )}
 
@@ -140,8 +140,8 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
           type="search"
           value={query}
           onInput={e => setQuery((e.currentTarget as HTMLInputElement).value)}
-          placeholder="오픈 모델·패밀리 검색..."
-          aria-label="오픈 모델 검색"
+          placeholder="Search open models or families..."
+          aria-label="Search open models"
           class="bg-background h-8 w-full rounded-md border px-2.5 text-xs sm:w-56"
         />
 
@@ -168,7 +168,7 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
         </div>
 
         <div class="ml-auto flex flex-wrap items-center gap-2">
-          <div class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]" role="group" aria-label="최저가 비교 기준">
+          <div class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]" role="group" aria-label="Best price metric">
             {(["blended", "input", "output"] as const).map(mode => (
               <button
                 key={mode}
@@ -211,11 +211,11 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
 
       <div class="bg-surface overflow-x-auto rounded-md border">
         <div class="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5 text-xs">
-          <span>서버리스 On-Demand 기준 ($/MTok · Input / Output) — AWS US East, GCP Global, Azure Global</span>
+          <span>Serverless On-Demand ($/MTok · Input / Output) — AWS US East, GCP Global, Azure Global</span>
           <span class="tan-badge font-mono text-[11px]">Open Data: {lastUpdated}</span>
         </div>
 
-        <table class="w-full border-collapse text-xs" aria-label="오픈 모델 CSP 가격 비교 매트릭스">
+        <table class="w-full border-collapse text-xs" aria-label="Open models CSP pricing matrix">
           <thead>
             <tr class="bg-muted text-muted-foreground border-b text-[11px] uppercase">
               <th class="px-3 py-2.5 text-left" aria-sort="none">
@@ -254,7 +254,7 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} class="text-muted-foreground px-4 py-8 text-center text-xs">
-                  조건에 맞는 오픈 모델이 없습니다.
+                  No open models match your filters.
                 </td>
               </tr>
             ) : (
@@ -283,7 +283,7 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
                         return (
                           <td key={csp} class="bg-muted/40 text-muted-foreground px-3 py-2.5 text-center">
                             <span aria-hidden="true">—</span>
-                            <span class="sr-only">미제공</span>
+                            <span class="sr-only">Not available</span>
                           </td>
                         );
                       }
@@ -327,7 +327,7 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
       </div>
 
       <div class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-        <span>공식 리전·가격 출처:</span>
+        <span>Official pricing &amp; region sources:</span>
         {CSP_PROVIDERS.map(csp => (
           <a
             key={csp}

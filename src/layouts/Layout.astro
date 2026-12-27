@@ -12,14 +12,14 @@ interface Props {
 
 const {
   title,
-  description = "LLM API 가격 계산기, 단가표, 오픈 모델 CSP 비교 및 모델 카드 — llm.haje.dev",
+  description = "LLM API cost calculator, pricing table, Open Models CSP comparison, model cards, and region map — llm.haje.dev",
   apiLastUpdated,
 } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="ko">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -61,7 +61,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       href="#main-content"
       class="bg-background text-accent absolute start-4 -top-full z-50 border px-3 py-2 text-xs font-medium focus:top-4"
     >
-      본문으로 건너뛰기
+      Skip to main content
     </a>
     <Header apiLastUpdated={apiLastUpdated} />
     <main id="main-content" class="app-layout flex-1 py-6">
@@ -76,7 +76,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         const apply = next => {
           document.documentElement.setAttribute("data-theme", next);
           document.documentElement.classList.toggle("dark", next === "dark");
-          btn.setAttribute("aria-label", next === "dark" ? "라이트 테마로 전환" : "다크 테마로 전환");
+          btn.setAttribute("aria-label", next === "dark" ? "Switch to light theme" : "Switch to dark theme");
           const meta = document.querySelector("meta[name='theme-color']");
           if (meta) {
             meta.setAttribute("content", next === "dark" ? "#131613" : "#f7f5ef");

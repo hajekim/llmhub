@@ -149,7 +149,7 @@ CSP_MODEL_SPECS: list[dict[str, Any]] = [
         "aws": ["bedrock/us-east-1/deepseek.v3.2", "us.deepseek.v3.2", "deepseek.v3.2"],
         "gcp": ["vertex_ai/deepseek-ai/deepseek-v3.2-maas"],
         "azure": ["azure_ai/deepseek-v3.2"],
-        "notes": {"aws": "US East 미제공, AP·EU 기준"},
+        "notes": {"aws": "AP/EU only (not in US East)"},
     },
     {
         "id": "deepseek-r1-0528",
@@ -311,7 +311,7 @@ CSP_MODEL_SPECS: list[dict[str, Any]] = [
         "aws": ["global.xai.grok-4.6", "us.xai.grok-4.6"],
         "gcp": ["vertex_ai/xai/grok-4.6"],
         "azure": ["azure_ai/grok-4.6"],
-        "notes": {"aws": "Global 기준"},
+        "notes": {"aws": "Global"},
     },
     {
         "id": "grok-4-7",
@@ -320,7 +320,7 @@ CSP_MODEL_SPECS: list[dict[str, Any]] = [
         "aws": ["global.xai.grok-4.7", "us.xai.grok-4.7"],
         "gcp": ["vertex_ai/xai/grok-4.7"],
         "azure": ["azure_ai/grok-4.7"],
-        "notes": {"aws": "Global 기준"},
+        "notes": {"aws": "Global"},
     },
 ]
 

@@ -8,9 +8,9 @@ const catalog = loadCatalog();
 
 <Layout
   title="API Pricing — LLMHub | llm.haje.dev"
-  description="Anthropic, OpenAI, Google, xAI 직접 API 모델 단가표, Cache Read, Long Context 및 포지셔닝 산점도"
+  description="Direct API pricing for Anthropic, OpenAI, Google, and xAI models with cache read, long context, and price positioning."
   apiLastUpdated={catalog.apiLastUpdated}
 >
-  <h1 class="sr-only">LLM API 전체 가격표</h1>
+  <h1 class="sr-only">LLM API Pricing</h1>
   <PricingIsland client:load models={catalog.slimDirectModels} />
 </Layout>

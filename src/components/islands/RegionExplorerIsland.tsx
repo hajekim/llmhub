@@ -39,10 +39,10 @@ function toCloudFilter(provider: AnyProvider): CloudFilter | null {
 }
 
 const ZDR_LABELS: Record<ZdrInfo["status"], string> = {
-  supported: "ZDR 지원",
-  enterprise_only: "ZDR 승인",
-  unsupported: "ZDR 예외",
-  unknown: "미확인",
+  supported: "ZDR",
+  enterprise_only: "ZDR (Approval)",
+  unsupported: "ZDR Exception",
+  unknown: "Unverified",
 };
 
 interface RegionPinGroup {
@@ -70,7 +70,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
   const [selectedClouds, setSelectedClouds] = useState<Set<CloudFilter>>(
     () => new Set(CLOUD_FILTERS),
   );
-  const [zdrFilter, setZdrFilter] = useState<"all" | "supported" | "enterprise_only">("all");
+  const [zdrOnly, setZdrOnly] = useState(false);
   const [selectedPinKey, setSelectedPinKey] = useState<string | null>(null);
 
   const { width: W, height: H } = WORLD_MAP_BOUNDS;
@@ -106,10 +106,9 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
 
       for (const ch of m.channels) {
         const matchesZdr =
-          zdrFilter === "all" ||
-          (zdrFilter === "supported" && ch.zdrStatus === "supported") ||
-          (zdrFilter === "enterprise_only" &&
-            (ch.zdrStatus === "supported" || ch.zdrStatus === "enterprise_only"));
+          !zdrOnly ||
+          ch.zdrStatus === "supported" ||
+          ch.zdrStatus === "enterprise_only";
         if (!matchesZdr) continue;
 
         const cloud = toCloudFilter(ch.provider);
@@ -171,7 +170,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
 
     const sortedPins = Array.from(map.values()).sort((a, b) => b.entries.length - a.entries.length);
     return { pins: sortedPins, globalModels: globals };
-  }, [models, query, selectedClouds, zdrFilter]);
+  }, [models, query, selectedClouds, zdrOnly]);
 
   const activePin = useMemo(
     () => pins.find(p => p.key === selectedPinKey) ?? pins[0] ?? null,
@@ -190,12 +189,12 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
           type="search"
           value={query}
           onInput={e => setQuery((e.currentTarget as HTMLInputElement).value)}
-          placeholder="모델 검색 (예: Claude, Gemini, GPT, Grok)..."
-          aria-label="리전 지도 모델 검색"
+          placeholder="Search models (Claude, Gemini, GPT, Grok)..."
+          aria-label="Search models on region map"
           class="bg-background h-8 w-full rounded-md border px-2.5 text-xs sm:w-64"
         />
 
-        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="클라우드 프로바이더 필터">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cloud provider filter">
           {CLOUD_FILTERS.map(c => {
             const on = selectedClouds.has(c);
             return (
@@ -220,21 +219,20 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
           })}
         </div>
 
-        <div role="group" aria-label="ZDR 필터" class="bg-muted ml-auto inline-flex rounded-md border p-0.5 text-[11px]">
+        <div role="group" aria-label="ZDR filter" class="bg-muted ml-auto inline-flex rounded-md border p-0.5 text-[11px]">
           {(
             [
-              ["all", "All ZDR"],
-              ["enterprise_only", "ZDR 가능"],
-              ["supported", "기본 ZDR"],
+              [false, "All"],
+              [true, "ZDR"],
             ] as const
           ).map(([val, label]) => (
             <button
-              key={val}
+              key={label}
               type="button"
-              aria-pressed={zdrFilter === val}
-              onClick={() => setZdrFilter(val)}
-              class={`rounded-xs px-2 py-0.5 font-medium ${
-                zdrFilter === val ? "bg-surface text-foreground" : "text-muted-foreground"
+              aria-pressed={zdrOnly === val}
+              onClick={() => setZdrOnly(val)}
+              class={`rounded-xs px-2.5 py-0.5 font-medium ${
+                zdrOnly === val ? "bg-surface text-foreground" : "text-muted-foreground"
               }`}
             >
               {label}
@@ -247,11 +245,8 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         <section class="bg-surface space-y-3 rounded-md border p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              전체 모델 리전 분포 ({pins.length}개 포인트)
+              Region Distribution ({pins.length} points)
             </h2>
-            <span class="text-muted-foreground font-mono text-[11px]">
-              핀 클릭 시 우측에 지원 모델 목록 표시
-            </span>
           </div>
 
           <div class="bg-muted/35 relative overflow-hidden rounded-md border p-2">
@@ -259,7 +254,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
               viewBox={`0 0 ${W} ${H}`}
               class="h-auto w-full select-none"
               role="group"
-              aria-label="전체 LLM 모델 지원 리전 세계 지도"
+              aria-label="Global LLM supported regions world map"
             >
               <g stroke="var(--border)" stroke-width="0.6" stroke-dasharray="3 4" opacity="0.5">
                 {latLines.map(y => (
@@ -286,7 +281,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
                   pin.providers.length === 1
                     ? `var(--dot-${pin.providers[0]})`
                     : "var(--ranger-green-brand)";
-                const label = `${pin.codes.join(" / ")} (${pin.labels.join(" · ")}) — ${modelCount}개 모델`;
+                const label = `${pin.codes.join(" / ")} (${pin.labels.join(" · ")}) — ${modelCount} models`;
 
                 return (
                   <g key={pin.key}>
@@ -357,7 +352,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
             </div>
           ) : (
             <p class="text-muted-foreground py-4 text-center text-xs">
-              선택한 조건에 해당하는 리전 포인트가 없습니다.
+              No regions match the current filters.
             </p>
           )}
         </section>
@@ -370,7 +365,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
                   <h2 class="font-mono text-sm font-semibold">
                     {activePin.codes.join(" / ")}
                   </h2>
-                  <span class="tan-badge">{uniqueModelCountInActivePin}개 모델</span>
+                  <span class="tan-badge">{uniqueModelCountInActivePin} models</span>
                 </div>
                 <p class="text-muted-foreground mt-0.5 text-xs">
                   {activePin.labels.join(" · ")} · {activePin.area}
@@ -411,7 +406,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
             </>
           ) : (
             <p class="text-muted-foreground my-auto text-center text-xs">
-              표시할 리전 데이터가 없습니다.
+              No region data available.
             </p>
           )}
         </aside>
@@ -420,11 +415,8 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
       <section class="bg-surface rounded-md border p-4">
         <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-muted-foreground text-xs font-semibold uppercase">
-            Global Endpoint 지원 모델 ({globalModels.length}개)
+            Global Endpoint Models ({globalModels.length})
           </h2>
-          <span class="text-muted-foreground text-[11px]">
-            별도 리전 지정 없이 글로벌 엔드포인트 호출 가능
-          </span>
         </div>
         {globalModels.length > 0 ? (
           <div class="flex flex-wrap gap-1.5">
@@ -442,7 +434,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
           </div>
         ) : (
           <p class="text-muted-foreground py-3 text-center text-xs">
-            선택한 조건에 해당하는 Global Endpoint 모델이 없습니다.
+            No global endpoint models match the current filters.
           </p>
         )}
       </section>

@@ -218,7 +218,7 @@ export default function CalculatorIsland({
         return { ...prev, pinned: prev.pinned.filter(x => x !== id) };
       }
       if (prev.pinned.length >= MAX_PINNED) {
-        notify(`최대 ${MAX_PINNED}개 모델까지 고정할 수 있습니다.`);
+        notify(`You can pin up to ${MAX_PINNED} models.`);
         return prev;
       }
       return { ...prev, pinned: [...prev.pinned, id] };
@@ -236,9 +236,9 @@ export default function CalculatorIsland({
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      notify("현재 시뮬레이션 링크를 복사했습니다.");
+      notify("Share link copied.");
     } catch {
-      notify("URL이 주소창에 반영되었습니다.");
+      notify("URL updated in address bar.");
     }
   };
 
@@ -255,9 +255,9 @@ export default function CalculatorIsland({
     );
     try {
       await navigator.clipboard.writeText(md);
-      notify(`Markdown 표 복사됨 (${displaySorted.length}개)`);
+      notify(`Copied Markdown (${displaySorted.length} models)`);
     } catch {
-      notify("클립보드 복사 실패");
+      notify("Failed to copy.");
     }
   };
 
@@ -285,7 +285,7 @@ export default function CalculatorIsland({
           <button
             type="button"
             aria-pressed={isPinned}
-            aria-label={isPinned ? `${m.name} 고정 해제` : `${m.name} 상단 고정`}
+            aria-label={isPinned ? `Unpin ${m.name}` : `Pin ${m.name}`}
             onClick={() => togglePin(m.id)}
             class={`inline-flex size-6 items-center justify-center rounded-xs border text-[11px] ${
               isPinned
@@ -371,7 +371,7 @@ export default function CalculatorIsland({
           role="status"
           class="rounded-md border border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] px-3.5 py-2 text-xs text-[var(--warn)]"
         >
-          오픈 모델(CSP) 가격 기준일은 <strong class="font-mono">{openLastUpdated}</strong> ({openAgeDays}일 전)로, 최신 직접 API 가격과 시점 차이가 있습니다.
+          Open Models (CSP) prices are as of <strong class="font-mono">{openLastUpdated}</strong> ({openAgeDays} days ago) and may differ from current Direct API dates.
         </div>
       )}
 
@@ -380,8 +380,8 @@ export default function CalculatorIsland({
           type="search"
           value={st.query}
           onInput={e => setSt(p => ({ ...p, query: (e.currentTarget as HTMLInputElement).value }))}
-          placeholder="모델·프로바이더 검색..."
-          aria-label="모델 검색"
+          placeholder="Search models or providers..."
+          aria-label="Search models"
           class="bg-background h-8 w-full rounded-md border px-2.5 text-xs sm:w-64"
         />
         <div class="ml-auto flex flex-wrap items-center gap-2">
@@ -436,7 +436,7 @@ export default function CalculatorIsland({
         <aside id="calc-control-rail" class={`space-y-4 lg:sticky lg:top-6 ${mobileOpen ? "block" : "hidden lg:block"}`}>
           <div class="bg-surface rounded-md border p-4">
             <h2 class="text-muted-foreground mb-2.5 text-[11px] font-semibold tracking-wider uppercase">
-              워크로드 프리셋
+              Workload Presets
             </h2>
             <div class="grid grid-cols-2 gap-2">
               {PRESETS.map(pr => {
@@ -471,8 +471,8 @@ export default function CalculatorIsland({
 
           <div class="bg-surface space-y-3 rounded-md border p-4">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">토큰 입력</h2>
-              <div role="group" aria-label="입력 모드 선택" class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]">
+              <h2 class="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">Token Usage</h2>
+              <div role="group" aria-label="Input mode" class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]">
                 <button
                   type="button"
                   aria-pressed={st.inputMode === "req"}
@@ -604,7 +604,7 @@ export default function CalculatorIsland({
 
             <div>
               <div class="mb-1.5 flex items-center justify-between gap-2">
-                <span class="text-muted-foreground text-[11px] font-semibold uppercase">컨텍스트 구간</span>
+                <span class="text-muted-foreground text-[11px] font-semibold uppercase">Context Tier</span>
                 <button
                   type="button"
                   aria-pressed={st.batchMode}
@@ -618,7 +618,7 @@ export default function CalculatorIsland({
                   Batch API (-50%)
                 </button>
               </div>
-              <div role="group" aria-label="컨텍스트 구간 선택" class="bg-muted grid grid-cols-3 rounded-md border p-0.5 text-[11px]">
+              <div role="group" aria-label="Context tier" class="bg-muted grid grid-cols-3 rounded-md border p-0.5 text-[11px]">
                 {(["short", "auto", "long"] as const).map(mode => {
                   const disabled = mode === "auto" && st.inputMode === "raw";
                   return (
@@ -638,14 +638,14 @@ export default function CalculatorIsland({
                 })}
               </div>
               <p class="text-muted-foreground mt-2 text-[10px] leading-relaxed">
-                Prompt Cache·Batch API(-50%) 할인은 모델별 지원 조건에 따라 추정 반영됩니다.
+                Cache and Batch (-50%) discounts are estimates.
               </p>
             </div>
           </div>
 
           <div class="bg-surface space-y-3 rounded-md border p-4">
             <div>
-              <h2 class="text-muted-foreground mb-2 text-[11px] font-semibold uppercase">직접 API</h2>
+              <h2 class="text-muted-foreground mb-2 text-[11px] font-semibold uppercase">Direct API</h2>
               <div class="flex flex-wrap gap-1.5">
                 {DIRECT_PROVIDERS.map(p => {
                   const on = st.providers.includes(p);
@@ -670,7 +670,7 @@ export default function CalculatorIsland({
             </div>
 
             <div>
-              <h2 class="text-muted-foreground mb-2 text-[11px] font-semibold uppercase">오픈 모델 (CSP)</h2>
+              <h2 class="text-muted-foreground mb-2 text-[11px] font-semibold uppercase">Open Models (CSP)</h2>
               <div class="flex flex-wrap gap-1.5">
                 {CSP_PROVIDERS.map(p => {
                   const on = st.providers.includes(p);
@@ -695,7 +695,7 @@ export default function CalculatorIsland({
             </div>
 
             <div>
-              <h2 class="text-muted-foreground mb-2 text-[11px] font-semibold uppercase">오픈 모델 (패밀리)</h2>
+              <h2 class="text-muted-foreground mb-2 text-[11px] font-semibold uppercase">Open Models (Family)</h2>
               <div class="flex flex-wrap gap-1.5">
                 {OPEN_FAMILIES.map(f => {
                   const on = st.families.includes(f);
@@ -737,24 +737,24 @@ export default function CalculatorIsland({
               <div class="mt-1 font-mono text-lg font-semibold">
                 {medianVal !== null ? fmtCost(medianVal) : "—"}
               </div>
-              <div class="text-muted-foreground text-xs">표시된 모델 중앙값</div>
+              <div class="text-muted-foreground text-xs">Median across shown models</div>
             </div>
             <div class="bg-surface rounded-md border p-3.5">
               <div class="text-muted-foreground text-[11px] font-semibold uppercase">Price Spread</div>
               <div class="mt-1 font-mono text-lg font-semibold">
                 {minTotal > 0 ? `${(maxTotal / minTotal).toFixed(1)}x` : "—"}
               </div>
-              <div class="text-muted-foreground text-xs">최저가 대비 최고가</div>
+              <div class="text-muted-foreground text-xs">Highest vs cheapest</div>
             </div>
           </div>
 
           <section class="bg-surface rounded-md border p-4">
             <div class="mb-3 flex items-center justify-between gap-2">
               <h2 class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                {pinnedRows.length > 0 ? `Pinned ${pinnedRows.length}개 모델` : "Top 5 최저가 모델"} —{" "}
-                {st.barScale === "log" ? "총 비용 비교 (Log)" : "Input / Output 누적 비용"}
+                {pinnedRows.length > 0 ? `Pinned (${pinnedRows.length})` : "Top 5 Cheapest"} —{" "}
+                {st.barScale === "log" ? "Total Cost (Log)" : "Input / Output Breakdown"}
               </h2>
-              <div role="group" aria-label="차트 스케일 선택" class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]">
+              <div role="group" aria-label="Chart scale" class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]">
                 <button
                   type="button"
                   aria-pressed={st.barScale === "linear"}
@@ -779,7 +779,7 @@ export default function CalculatorIsland({
           <div class="bg-surface overflow-x-auto rounded-md border">
             <div class="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5 text-xs">
               <span>
-                <strong class="text-foreground">{byTotal.length}</strong>개 모델 ·{" "}
+                <strong class="text-foreground">{byTotal.length}</strong> models ·{" "}
                 {st.inputMode === "req"
                   ? `${fmtCompactTokens(st.inputTokens)} in / ${fmtCompactTokens(st.outputTokens)} out x ${fmtCompactTokens(st.requestCount)}`
                   : `Total ${fmtCompactTokens(totalIn)} in / ${fmtCompactTokens(totalOut)} out`}
@@ -791,7 +791,7 @@ export default function CalculatorIsland({
               )}
             </div>
 
-            <table class="w-full border-collapse text-xs" aria-label="LLM 비용 시뮬레이션 결과">
+            <table class="w-full border-collapse text-xs" aria-label="LLM cost simulation results">
               <thead>
                 <tr class="bg-muted text-muted-foreground border-b text-[11px] uppercase">
                   <th class="w-9 px-2.5 py-2.5 text-left">Pin</th>
@@ -826,7 +826,7 @@ export default function CalculatorIsland({
                 {displaySorted.length === 0 ? (
                   <tr>
                     <td colSpan={8} class="text-muted-foreground px-4 py-8 text-center text-xs">
-                      조건에 맞는 모델이 없습니다. 검색어 또는 프로바이더 필터를 조정해 주세요.
+                      No models match your filters. Try adjusting the search or provider toggles.
                     </td>
                   </tr>
                 ) : (

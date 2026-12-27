@@ -139,9 +139,9 @@ export default function PricingIsland({ models }: Props) {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     try {
       await navigator.clipboard.writeText(md);
-      setCopiedMsg(`Markdown 복사됨 (${filtered.length}개)`);
+      setCopiedMsg(`Copied (${filtered.length})`);
     } catch {
-      setCopiedMsg("복사 실패");
+      setCopiedMsg("Copy failed");
     }
     copyTimerRef.current = setTimeout(() => setCopiedMsg(""), 2000);
   };
@@ -155,14 +155,14 @@ export default function PricingIsland({ models }: Props) {
           class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--danger)] bg-[var(--danger-surface)] px-3.5 py-2.5 text-xs text-[var(--danger)]"
         >
           <span>
-            30일 이내 종료 예정 모델 {imminentModels.length}개 ({imminentModels.map(m => m.name).join(", ")})
+            {imminentModels.length} model(s) shutting down within 30 days ({imminentModels.map(m => m.name).join(", ")})
           </span>
           <button
             type="button"
             onClick={() => setImminentOnly(v => !v)}
             class="bg-surface rounded-md border border-[var(--danger)] px-2.5 py-1 text-[11px] font-semibold"
           >
-            {imminentOnly ? "전체 모델 보기" : "임박 모델만 보기"}
+            {imminentOnly ? "Show All" : "Show Ending Soon"}
           </button>
         </div>
       )}
@@ -172,8 +172,8 @@ export default function PricingIsland({ models }: Props) {
           type="search"
           value={query}
           onInput={e => setQuery((e.currentTarget as HTMLInputElement).value)}
-          placeholder="API 모델 검색..."
-          aria-label="API 모델 검색"
+          placeholder="Search API models..."
+          aria-label="Search API models"
           class="bg-background h-8 w-full rounded-md border px-2.5 text-xs sm:w-56"
         />
 
@@ -208,7 +208,7 @@ export default function PricingIsland({ models }: Props) {
               showLong ? "bg-[var(--tan-499-surface)] text-[var(--badge-text)] border-[var(--badge-border)]" : "text-muted-foreground"
             }`}
           >
-            Long Context 단가
+            Long Context Pricing
           </button>
 
           <button
@@ -228,9 +228,9 @@ export default function PricingIsland({ models }: Props) {
       <section class="bg-surface rounded-md border p-4">
         <div class="mb-3 flex items-center justify-between gap-2">
           <h2 class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-            가격 포지셔닝 — Input vs Output
+            Price Positioning — Input vs Output
           </h2>
-          <div class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]" role="group" aria-label="산점도 축 스케일">
+          <div class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]" role="group" aria-label="Scatter plot axis scale">
             <button
               type="button"
               aria-pressed={scatterScale === "log"}
@@ -258,7 +258,7 @@ export default function PricingIsland({ models }: Props) {
       </section>
 
       <div class="bg-surface overflow-x-auto rounded-md border">
-        <table class="w-full border-collapse text-xs" aria-label="직접 API 모델 단가표">
+        <table class="w-full border-collapse text-xs" aria-label="Direct API model pricing table">
           <thead>
             <tr class="bg-muted text-muted-foreground border-b text-[11px] uppercase">
               <th class="px-3 py-2.5 text-left" aria-sort="none">
@@ -294,7 +294,7 @@ export default function PricingIsland({ models }: Props) {
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={9} class="text-muted-foreground px-4 py-8 text-center text-xs">
-                  조건에 맞는 API 모델이 없습니다.
+                  No API models match your filters.
                 </td>
               </tr>
             ) : (
@@ -364,7 +364,7 @@ export default function PricingIsland({ models }: Props) {
       </div>
 
       <div class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-        <span>공식 가격 출처:</span>
+        <span>Official pricing sources:</span>
         {DIRECT_PROVIDERS.map(p => (
           <a
             key={p}

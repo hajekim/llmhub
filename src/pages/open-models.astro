@@ -8,10 +8,10 @@ const catalog = loadCatalog();
 
 <Layout
   title="Open Models (CSP) — LLMHub | llm.haje.dev"
-  description="AWS Bedrock, GCP Model Garden, Azure AI Foundry 오픈 모델 서버리스 가격 비교 매트릭스"
+  description="Serverless pricing comparison for open models across AWS Bedrock, GCP Model Garden, and Azure AI Foundry."
   apiLastUpdated={catalog.apiLastUpdated}
 >
-  <h1 class="sr-only">오픈 모델 CSP 서버리스 가격 비교</h1>
+  <h1 class="sr-only">Open Models CSP Pricing Comparison</h1>
   <OpenModelsIsland
     client:load
     models={catalog.activeOpenModels}

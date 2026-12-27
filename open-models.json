@@ -6,9 +6,9 @@
     "azure": "https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/deepseek/#pricing"
   },
   "notes": {
-    "aws_region": "US East (N. Virginia) 기준. 일부 모델은 다른 리전만 제공.",
-    "azure_tier": "Global 기준.",
-    "automation": "LiteLLM model_prices_and_context_window.json 기반 월간 자동 갱신"
+    "aws_region": "US East (N. Virginia) standard; some models are only in other regions.",
+    "azure_tier": "Global standard.",
+    "automation": "Monthly refresh from LiteLLM model_prices_and_context_window.json"
   },
   "models": [
     {
@@ -194,7 +194,7 @@
       "aws": {
         "input": 0.62,
         "output": 1.85,
-        "note": "US East 미제공, AP·EU 기준"
+        "note": "AP/EU only (not in US East)"
       },
       "gcp": {
         "input": 0.56,
@@ -449,7 +449,7 @@
       "aws": {
         "input": 2.0,
         "output": 6.0,
-        "note": "Global 기준"
+        "note": "Global"
       },
       "gcp": {
         "input": 2.0,
@@ -467,7 +467,7 @@
       "aws": {
         "input": 2.0,
         "output": 6.0,
-        "note": "Global 기준"
+        "note": "Global"
       },
       "gcp": {
         "input": 2.0,
