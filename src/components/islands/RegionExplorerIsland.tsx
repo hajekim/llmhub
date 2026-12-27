@@ -28,7 +28,15 @@ interface Props {
   models: RegionExplorerModel[];
 }
 
-const REGION_PROVIDERS: AnyProvider[] = ["google", "aws", "gcp", "azure"];
+type CloudFilter = "aws" | "gcp" | "azure";
+const CLOUD_FILTERS: CloudFilter[] = ["aws", "gcp", "azure"];
+
+// Google Gemini direct API runs on Google Cloud Vertex AI, so merge "google" and "gcp" under one GCP cloud filter.
+function toCloudFilter(provider: AnyProvider): CloudFilter | null {
+  if (provider === "google" || provider === "gcp") return "gcp";
+  if (provider === "aws" || provider === "azure") return provider;
+  return null;
+}
 
 const ZDR_LABELS: Record<ZdrInfo["status"], string> = {
   supported: "ZDR 지원",
@@ -59,8 +67,8 @@ interface RegionPinGroup {
 
 export default function RegionExplorerIsland({ landPath, models }: Props) {
   const [query, setQuery] = useState("");
-  const [selectedProviders, setSelectedProviders] = useState<Set<AnyProvider>>(
-    () => new Set(REGION_PROVIDERS),
+  const [selectedClouds, setSelectedClouds] = useState<Set<CloudFilter>>(
+    () => new Set(CLOUD_FILTERS),
   );
   const [zdrFilter, setZdrFilter] = useState<"all" | "supported" | "enterprise_only">("all");
   const [selectedPinKey, setSelectedPinKey] = useState<string | null>(null);
@@ -69,13 +77,13 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
   const latLines = useMemo(() => [60, 30, 0, -30].map(lat => projectMapPoint(lat, 0, W, H).y), []);
   const lonLines = useMemo(() => [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H).x), []);
 
-  const toggleProvider = (p: AnyProvider) => {
-    setSelectedProviders(prev => {
+  const toggleCloud = (c: CloudFilter) => {
+    setSelectedClouds(prev => {
       const next = new Set(prev);
-      if (next.has(p)) {
-        if (next.size > 1) next.delete(p);
+      if (next.has(c)) {
+        if (next.size > 1) next.delete(c);
       } else {
-        next.add(p);
+        next.add(c);
       }
       return next;
     });
@@ -85,7 +93,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
     const q = query.trim().toLowerCase();
     const map = new Map<string, RegionPinGroup>();
     const globals: { id: string; name: string; provider: AnyProvider; blended: number; zdrStatus: ZdrInfo["status"] }[] = [];
-    const allRegionProvsActive = selectedProviders.size === REGION_PROVIDERS.length;
+    const allCloudsActive = selectedClouds.size === CLOUD_FILTERS.length;
 
     for (const m of models) {
       if (q) {
@@ -104,13 +112,13 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
             (ch.zdrStatus === "supported" || ch.zdrStatus === "enterprise_only"));
         if (!matchesZdr) continue;
 
-        const isDirectOnlyProv = !(REGION_PROVIDERS as readonly string[]).includes(ch.provider);
-        const matchesGlobalProv = selectedProviders.has(ch.provider) || (allRegionProvsActive && isDirectOnlyProv);
-        if (ch.globalEndpoint && matchesGlobalProv && matchedGlobalZdr === null) {
+        const cloud = toCloudFilter(ch.provider);
+        const matchesGlobalCloud = cloud !== null ? selectedClouds.has(cloud) : allCloudsActive;
+        if (ch.globalEndpoint && matchesGlobalCloud && matchedGlobalZdr === null) {
           matchedGlobalZdr = ch.zdrStatus;
         }
 
-        if (!selectedProviders.has(ch.provider)) continue;
+        if (cloud === null || !selectedClouds.has(cloud)) continue;
 
         for (const code of ch.regions) {
           const meta = lookupRegion(code);
@@ -135,13 +143,13 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
           if (!group.codes.includes(meta.code)) group.codes.push(meta.code);
           if (!group.labels.includes(meta.label)) group.labels.push(meta.label);
           if (meta.isMultiRegion) group.isMultiRegion = true;
-          if (!group.providers.includes(ch.provider)) group.providers.push(ch.provider);
-          if (!group.entries.some(e => e.modelId === m.id && e.channelProvider === ch.provider && e.regionCode === meta.code)) {
+          if (!group.providers.includes(cloud)) group.providers.push(cloud);
+          if (!group.entries.some(e => e.modelId === m.id && e.channelProvider === cloud && e.regionCode === meta.code)) {
             group.entries.push({
               modelId: m.id,
               modelName: m.name,
               baseProvider: m.provider,
-              channelProvider: ch.provider,
+              channelProvider: cloud,
               blended,
               zdrStatus: ch.zdrStatus,
               regionCode: meta.code,
@@ -163,7 +171,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
 
     const sortedPins = Array.from(map.values()).sort((a, b) => b.entries.length - a.entries.length);
     return { pins: sortedPins, globalModels: globals };
-  }, [models, query, selectedProviders, zdrFilter]);
+  }, [models, query, selectedClouds, zdrFilter]);
 
   const activePin = useMemo(
     () => pins.find(p => p.key === selectedPinKey) ?? pins[0] ?? null,
@@ -188,22 +196,25 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         />
 
         <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="클라우드 프로바이더 필터">
-          {REGION_PROVIDERS.map(p => {
-            const on = selectedProviders.has(p);
+          {CLOUD_FILTERS.map(c => {
+            const on = selectedClouds.has(c);
             return (
               <button
-                key={p}
+                key={c}
                 type="button"
                 aria-pressed={on}
-                onClick={() => toggleProvider(p)}
-                class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                onClick={() => toggleCloud(c)}
+                class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors ${
                   on
-                    ? "bg-background border-[var(--badge-border)] text-foreground"
-                    : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                    ? "border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)] font-semibold"
+                    : "border-border bg-muted/60 text-muted-foreground font-medium line-through decoration-1 hover:text-foreground"
                 }`}
               >
-                <span class="dot" style={{ backgroundColor: `var(--dot-${p})` }} />
-                {PROVIDER_LABELS[p]}
+                <span
+                  class={`dot ${on ? "" : "opacity-35 grayscale"}`}
+                  style={{ backgroundColor: `var(--dot-${c})` }}
+                />
+                {PROVIDER_LABELS[c]}
               </button>
             );
           })}

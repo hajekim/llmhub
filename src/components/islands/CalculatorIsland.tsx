@@ -655,13 +655,13 @@ export default function CalculatorIsland({
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggleProvider(p)}
-                      class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                      class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors ${
                         on
-                          ? "bg-background border-[var(--badge-border)] text-foreground"
-                          : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                          ? "border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)] font-semibold"
+                          : "border-border bg-muted/60 text-muted-foreground font-medium line-through decoration-1 hover:text-foreground"
                       }`}
                     >
-                      <span class="dot" style={{ backgroundColor: `var(--dot-${p})` }} />
+                      <span class={`dot ${on ? "" : "opacity-35 grayscale"}`} style={{ backgroundColor: `var(--dot-${p})` }} />
                       {PROVIDER_LABELS[p]}
                     </button>
                   );
@@ -680,13 +680,13 @@ export default function CalculatorIsland({
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggleProvider(p)}
-                      class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                      class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors ${
                         on
-                          ? "bg-background border-[var(--badge-border)] text-foreground"
-                          : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                          ? "border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)] font-semibold"
+                          : "border-border bg-muted/60 text-muted-foreground font-medium line-through decoration-1 hover:text-foreground"
                       }`}
                     >
-                      <span class="dot" style={{ backgroundColor: `var(--dot-${p})` }} />
+                      <span class={`dot ${on ? "" : "opacity-35 grayscale"}`} style={{ backgroundColor: `var(--dot-${p})` }} />
                       {PROVIDER_LABELS[p]}
                     </button>
                   );
@@ -705,13 +705,13 @@ export default function CalculatorIsland({
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggleFamily(f)}
-                      class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                      class={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors ${
                         on
-                          ? "bg-background border-[var(--badge-border)] text-foreground"
-                          : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                          ? "border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)] font-semibold"
+                          : "border-border bg-muted/60 text-muted-foreground font-medium line-through decoration-1 hover:text-foreground"
                       }`}
                     >
-                      <span class="dot" style={{ backgroundColor: `var(--dot-${f})` }} />
+                      <span class={`dot ${on ? "" : "opacity-35 grayscale"}`} style={{ backgroundColor: `var(--dot-${f})` }} />
                       {FAMILY_LABELS[f]}
                     </button>
                   );
