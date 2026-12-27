@@ -1,0 +1,107 @@
+---
+import { Font } from "astro:assets";
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  apiLastUpdated: string;
+}
+
+const {
+  title,
+  description = "LLM API 가격 계산기, 단가표, 오픈 모델 CSP 비교 및 모델 카드 — llm.haje.dev",
+  apiLastUpdated,
+} = Astro.props;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL} />
+    <meta name="theme-color" content="#f7f5ef" />
+    <Font cssVariable="--font-google-sans-code" preload />
+    <script is:inline>
+      (() => {
+        const key = "theme";
+        let stored = null;
+        try {
+          stored = localStorage.getItem(key);
+        } catch {
+          stored = null;
+        }
+        const preferred =
+          stored === "dark" || stored === "light"
+            ? stored
+            : window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        document.documentElement.setAttribute("data-theme", preferred);
+        document.documentElement.classList.toggle("dark", preferred === "dark");
+        const meta = document.querySelector("meta[name='theme-color']");
+        if (meta) meta.setAttribute("content", preferred === "dark" ? "#131613" : "#f7f5ef");
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <a
+      href="#main-content"
+      class="bg-background text-accent absolute start-4 -top-full z-50 border px-3 py-2 text-xs font-medium focus:top-4"
+    >
+      본문으로 건너뛰기
+    </a>
+    <Header apiLastUpdated={apiLastUpdated} />
+    <main id="main-content" class="app-layout flex-1 py-6">
+      <slot />
+    </main>
+    <Footer apiLastUpdated={apiLastUpdated} />
+    <script is:inline>
+      (() => {
+        const key = "theme";
+        const btn = document.getElementById("theme-btn");
+        if (!btn) return;
+        const apply = next => {
+          document.documentElement.setAttribute("data-theme", next);
+          document.documentElement.classList.toggle("dark", next === "dark");
+          btn.setAttribute("aria-label", next === "dark" ? "라이트 테마로 전환" : "다크 테마로 전환");
+          const meta = document.querySelector("meta[name='theme-color']");
+          if (meta) {
+            meta.setAttribute("content", next === "dark" ? "#131613" : "#f7f5ef");
+          }
+        };
+        const current = () =>
+          document.documentElement.getAttribute("data-theme") === "dark"
+            ? "dark"
+            : "light";
+        apply(current());
+        btn.addEventListener("click", () => {
+          const next = current() === "dark" ? "light" : "dark";
+          try {
+            localStorage.setItem(key, next);
+          } catch {
+            // Storage unavailable in restricted browser contexts.
+          }
+          apply(next);
+        });
+        window.addEventListener("storage", e => {
+          if (e.key === key && (e.newValue === "dark" || e.newValue === "light")) {
+            apply(e.newValue);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

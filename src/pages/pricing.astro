@@ -1,0 +1,15 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PricingIsland from "../components/islands/PricingIsland.tsx";
+import { loadCatalog } from "../lib/data.ts";
+
+const catalog = loadCatalog();
+---
+
+<Layout
+  title="API Pricing — LLMHub | llm.haje.dev"
+  description="Anthropic, OpenAI, Google, xAI 직접 API 모델 단가표, Cache Read, Long Context 및 포지셔닝 산점도"
+  apiLastUpdated={catalog.apiLastUpdated}
+>
+  <PricingIsland client:load models={catalog.slimDirectModels} />
+</Layout>

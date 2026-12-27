@@ -1,0 +1,29 @@
+---
+interface Props {
+  apiLastUpdated: string;
+}
+
+const { apiLastUpdated } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="app-layout mt-auto">
+  <div class="border-border text-muted-foreground flex flex-col items-center justify-between gap-2 border-t py-5 text-xs sm:flex-row">
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <span>Haje Kim &copy; {year}</span>
+      <span>&middot;</span>
+      <span class="font-mono">API Data: {apiLastUpdated}</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <a href="https://haje.dev" target="_blank" rel="noopener" class="hover:text-accent transition-colors">
+        haje.dev
+      </a>
+      <a href="https://github.com/hajekim/llmhub" target="_blank" rel="noopener" class="hover:text-accent transition-colors">
+        GitHub
+      </a>
+      <a href="https://www.linkedin.com/in/hajekim/" target="_blank" rel="noopener" class="hover:text-accent transition-colors">
+        LinkedIn
+      </a>
+    </div>
+  </div>
+</footer>

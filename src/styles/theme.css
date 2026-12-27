@@ -1,0 +1,96 @@
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-tan-499: #847a65;
+  --color-coyote-498: #796852;
+  --color-ranger-green: #6a8472;
+  --color-badge-border: var(--badge-border);
+  --color-badge-text: var(--badge-text);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-warn: var(--warn);
+  --color-warn-surface: var(--warn-surface);
+  --color-surface: var(--surface);
+  --font-app:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: var(--font-google-sans-code), ui-monospace, monospace;
+}
+
+:root,
+[data-theme="light"] {
+  --background: #f7f5ef;
+  --surface: #fcfbf8;
+  --foreground: #21201c;
+  --accent: #3f5243;
+  --accent-foreground: #f7f5ef;
+  --muted: #ece8dd;
+  --muted-foreground: #5b5246;
+  --border: #bfb6a3;
+  --tan-499-brand: #847a65;
+  --coyote-498-brand: #796852;
+  --ranger-green-brand: #6a8472;
+  --tan-499-surface: #ece8dd;
+  --badge-border: #6a8472;
+  --badge-text: #3f5243;
+  --ranger-btn: #46594a;
+  --ranger-btn-fg: #f7f5ef;
+  --danger: #9f2d2d;
+  --danger-surface: #f7e6e4;
+  --warn: #8c5a18;
+  --warn-surface: #f5ecdc;
+  --dot-anthropic: #b85d3b;
+  --dot-openai: #2e7d63;
+  --dot-google: #3567b0;
+  --dot-xai: #2c2a25;
+  --dot-aws: #b56b14;
+  --dot-gcp: #3567b0;
+  --dot-azure: #1d64a8;
+  --dot-meta: #296b96;
+  --dot-mistral: #b85c28;
+  --dot-deepseek: #1f7a8c;
+  --dot-qwen: #6b5299;
+  --dot-gemma: #3f7a4d;
+  --dot-grok: #2c2a25;
+}
+
+[data-theme="dark"] {
+  --background: #131613;
+  --surface: #181c17;
+  --foreground: #e5e1d8;
+  --accent: #cfc3a8;
+  --accent-foreground: #131613;
+  --muted: #1d211c;
+  --muted-foreground: #a8a08e;
+  --border: #3d463b;
+  --tan-499-brand: #847a65;
+  --coyote-498-brand: #796852;
+  --ranger-green-brand: #6a8472;
+  --tan-499-surface: #1d211c;
+  --badge-border: #6a8472;
+  --badge-text: #9bb5a2;
+  --ranger-btn: #46594a;
+  --ranger-btn-fg: #f4f1ea;
+  --danger: #e0827a;
+  --danger-surface: #2c1c1a;
+  --warn: #d9a75c;
+  --warn-surface: #292216;
+  --dot-anthropic: #d98262;
+  --dot-openai: #58b897;
+  --dot-google: #73a2e6;
+  --dot-xai: #d8d3c8;
+  --dot-aws: #dfa04b;
+  --dot-gcp: #73a2e6;
+  --dot-azure: #67aee6;
+  --dot-meta: #65a7d4;
+  --dot-mistral: #e08d58;
+  --dot-deepseek: #5cb8c9;
+  --dot-qwen: #a78fd4;
+  --dot-gemma: #79b887;
+  --dot-grok: #d8d3c8;
+}

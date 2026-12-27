@@ -819,6 +819,38 @@ def enrich_with_openrouter(data: dict, or_models: list[dict]) -> int:
         if isinstance(ctx, int) and ctx > 0 and m.get("max_context_tokens") != ctx:
             m["max_context_tokens"] = ctx
             updated = True
+        desc = (cand.get("description") or "").strip()
+        if desc:
+            # 마크다운 링크 [label](url)을 평문 label로 정제
+            clean = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", desc.split("\n")[0]).strip()
+            clean = re.sub(r"\s+", " ", clean)
+            if len(clean) > 260:
+                clean = clean[:260]
+            if clean.endswith("...") or len(clean) == 260:
+                body = clean[:-3].rstrip() if clean.endswith("...") else clean
+                dot_idx = body.rfind(". ")
+                if dot_idx >= 40:
+                    clean = body[: dot_idx + 1]
+                else:
+                    # 단일 문장이 중간 절단된 경우 마지막 절 경계에서 완결
+                    for sep in (": ", ", ", " for ", " at "):
+                        idx = body.rfind(sep)
+                        if idx >= 40:
+                            body = body[:idx]
+                            break
+                    clean = body.rstrip(".,;:") + "."
+            if m.get("description") != clean:
+                m["description"] = clean
+                updated = True
+        arch = cand.get("architecture") or {}
+        in_mods = arch.get("input_modalities")
+        if isinstance(in_mods, list) and in_mods and m.get("input_modalities") != in_mods:
+            m["input_modalities"] = in_mods
+            updated = True
+        cutoff = cand.get("knowledge_cutoff")
+        if isinstance(cutoff, str) and cutoff and m.get("knowledge_cutoff") != cutoff:
+            m["knowledge_cutoff"] = cutoff
+            updated = True
         if updated:
             enriched += 1
     return enriched

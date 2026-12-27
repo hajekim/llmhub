@@ -1,0 +1,19 @@
+---
+import Layout from "../layouts/Layout.astro";
+import CalculatorIsland from "../components/islands/CalculatorIsland.tsx";
+import { loadCatalog } from "../lib/data.ts";
+
+const catalog = loadCatalog();
+---
+
+<Layout
+  title="LLMHub — LLM API 비용 계산기 | llm.haje.dev"
+  apiLastUpdated={catalog.apiLastUpdated}
+>
+  <CalculatorIsland
+    client:load
+    directModels={catalog.slimDirectModels}
+    openModels={catalog.activeOpenModels}
+    openLastUpdated={catalog.openLastUpdated}
+  />
+</Layout>

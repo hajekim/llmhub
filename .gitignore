@@ -1,6 +1,7 @@
 # ── 프로젝트 전용 ──
 .superpowers/
 price_changes.txt
+.astro/
 
 # ── Python ──
 __pycache__/

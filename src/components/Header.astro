@@ -1,0 +1,83 @@
+---
+interface Props {
+  apiLastUpdated: string;
+}
+
+const { apiLastUpdated } = Astro.props;
+const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const isActive = (href: string) => {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(href + "/");
+};
+---
+
+<header class="app-layout">
+  <div class="border-border bg-background flex flex-wrap items-center justify-between gap-3 border-b py-4 sm:py-5">
+    <div class="flex items-center gap-3">
+      <a href="/" class="text-xl font-semibold tracking-tight whitespace-nowrap sm:text-2xl">
+        llm<span class="text-accent">.haje.dev</span>
+      </a>
+      <span class="tan-badge hidden font-mono text-[11px] sm:inline-flex">
+        Data {apiLastUpdated}
+      </span>
+    </div>
+
+    <nav aria-label="주요 메뉴" class="flex items-center gap-4 sm:gap-6">
+      <a
+        href="/"
+        aria-current={isActive("/") ? "page" : undefined}
+        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": isActive("/") }]}
+      >
+        Calculator
+      </a>
+      <a
+        href="/pricing/"
+        aria-current={isActive("/pricing") || isActive("/models") ? "page" : undefined}
+        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": isActive("/pricing") || isActive("/models") }]}
+      >
+        API Pricing
+      </a>
+      <a
+        href="/open-models/"
+        aria-current={isActive("/open-models") ? "page" : undefined}
+        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": isActive("/open-models") }]}
+      >
+        Open Models
+      </a>
+
+      <button
+        id="theme-btn"
+        type="button"
+        class="hover:text-accent relative inline-flex size-10 items-center justify-center rounded-md border border-transparent hover:border-border transition-colors"
+        title="테마 전환"
+        aria-label="테마 전환"
+      >
+        <svg
+          class="size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+        <svg
+          class="absolute size-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      </button>
+    </nav>
+  </div>
+</header>

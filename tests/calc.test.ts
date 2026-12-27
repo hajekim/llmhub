@@ -1,0 +1,188 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  blended3to1,
+  calcMedian,
+  calcModelCost,
+  compareModelVersions,
+  daysUntil,
+  fmtContextWindow,
+  fmtCost,
+  fmtPrice,
+  getEffectiveCacheReadPrice,
+  isModelRetired,
+  isTiedForBest,
+  rowsToMarkdown,
+} from "../src/lib/calc.ts";
+import {
+  buildQuickstartSnippets,
+  deriveApiModelId,
+  findSimilarPricedModels,
+} from "../src/lib/endpoints.ts";
+import {
+  parseCalcUrlState,
+  serializeCalcUrlState,
+} from "../src/lib/url-state.ts";
+
+test("calcModelCost: Per Req auto Long Context, Raw Total ignores Auto, Batch & Cache", () => {
+  const model = {
+    id: "gpt-6-3-astra",
+    name: "GPT-6.3 Astra",
+    provider: "openai" as const,
+    input_price_per_mtok: 8,
+    output_price_per_mtok: 40,
+    cache_read_price_per_mtok: 0.4,
+    max_context_tokens: 400_000,
+    long_context: {
+      threshold_tokens: 272_000,
+      input_price_per_mtok: 16,
+      output_price_per_mtok: 60,
+      cache_read_price_per_mtok: 0.8,
+    },
+  };
+
+  const longRes = calcModelCost(model, {
+    inputMode: "req",
+    inputTokens: 300_000,
+    outputTokens: 1_000,
+    requestCount: 1,
+    contextMode: "auto",
+    cacheHitRate: 50,
+    batchMode: true,
+  });
+  assert.equal(longRes.isLongContext, true);
+  assert.equal(longRes.usedCache, true);
+  assert.equal(longRes.usedBatch, true);
+  assert.equal(longRes.exceedsContext, false);
+  // (0.5 * 16 + 0.5 * 0.8) * 0.5 * 0.3 = 1.26
+  assert.ok(Math.abs(longRes.inputCost - 1.26) < 1e-9);
+
+  const rawRes = calcModelCost(model, {
+    inputMode: "raw",
+    inputTokens: 1_000_000,
+    outputTokens: 0,
+    requestCount: 100,
+    contextMode: "auto",
+    cacheHitRate: 0,
+    batchMode: false,
+  });
+  assert.equal(rawRes.isLongContext, false);
+  assert.equal(rawRes.exceedsContext, false);
+  assert.ok(Math.abs(rawRes.inputCost - 8) < 1e-9);
+
+  const overCtx = calcModelCost(model, {
+    inputMode: "req",
+    inputTokens: 450_000,
+    outputTokens: 1_000,
+    requestCount: 1,
+    contextMode: "auto",
+    cacheHitRate: 0,
+    batchMode: false,
+  });
+  assert.equal(overCtx.exceedsContext, true);
+});
+
+test("getEffectiveCacheReadPrice scales proportionally when long cache price is omitted", () => {
+  const m = {
+    input_price_per_mtok: 2,
+    cache_read_price_per_mtok: 0.2,
+    long_context: {
+      threshold_tokens: 200_000,
+      input_price_per_mtok: 4,
+      output_price_per_mtok: 18,
+    },
+  };
+  assert.equal(getEffectiveCacheReadPrice(m, false), 0.2);
+  assert.equal(getEffectiveCacheReadPrice(m, true), 0.4);
+});
+
+test("version sorting, retirement, formatting, and median", () => {
+  const models = [
+    { name: "Qwen3 32B" },
+    { name: "Qwen3 235B" },
+    { name: "Qwen3 80B" },
+  ].sort(compareModelVersions);
+  assert.deepEqual(
+    models.map(m => m.name),
+    ["Qwen3 235B", "Qwen3 80B", "Qwen3 32B"],
+  );
+
+  const groks = [
+    { name: "Grok 4.20" },
+    { name: "Grok 4.7" },
+    { name: "Grok 4.3" },
+  ].sort(compareModelVersions);
+  assert.deepEqual(
+    groks.map(m => m.name),
+    ["Grok 4.7", "Grok 4.3", "Grok 4.20"],
+  );
+
+  const now = new Date("2026-12-27T00:00:00Z");
+  assert.equal(daysUntil("2026-12-20", now), -7);
+  assert.equal(isModelRetired({ deprecated: false, shutdown_date: "2026-12-20" }, now), true);
+  assert.equal(calcMedian([1, 2, 3, 10]), 2.5);
+  assert.equal(isTiedForBest(1.5, 1.5), true);
+  assert.equal(fmtCost(250_000_000), "$250.00M");
+  assert.equal(fmtPrice(0.075), "$0.075");
+  assert.equal(fmtContextWindow(1_048_576), "1.0M");
+  assert.equal(blended3to1(1, 5), 2);
+  assert.match(rowsToMarkdown(["A"], [["1"]]), /\| A \|/);
+});
+
+test("URL state roundtrip activates CSP on ?f= alone and preserves sort/batch/cache", () => {
+  const s = parseCalcUrlState("?f=deepseek&cache=50&batch=1&sort=input:desc");
+  assert.ok(s.providers.includes("aws"));
+  assert.ok(s.providers.includes("gcp"));
+  assert.equal(s.cacheHitRate, 50);
+  assert.equal(s.batchMode, true);
+  assert.equal(s.sortKey, "input");
+  assert.equal(s.sortDir, "desc");
+
+  const qs = serializeCalcUrlState(s);
+  assert.match(qs, /cache=50/);
+  assert.match(qs, /batch=1/);
+  assert.match(qs, /sort=input%3Adesc/);
+});
+
+test("endpoints helper generates valid SDK snippets, Anthropic hyphenated IDs, and similar models", () => {
+  const target = {
+    id: "gemini-4-neon",
+    name: "Gemini 4 Neon",
+    provider: "google" as const,
+    input_price_per_mtok: 3,
+    output_price_per_mtok: 15,
+    deprecated: false,
+    openrouter_id: "google/gemini-4-neon",
+  };
+  assert.equal(deriveApiModelId(target), "gemini-4-neon");
+  const snippets = buildQuickstartSnippets(target);
+  assert.match(snippets.python, /from google import genai/);
+  assert.match(snippets.curl, /gemini-4-neon:generateContent/);
+
+  const claude = {
+    id: "claude-sonnet-4-6",
+    name: "Claude Sonnet 4.6",
+    provider: "anthropic" as const,
+    input_price_per_mtok: 3,
+    output_price_per_mtok: 15,
+    deprecated: false,
+    openrouter_id: "anthropic/claude-sonnet-4.6",
+  };
+  assert.equal(deriveApiModelId(claude), "claude-sonnet-4-6");
+  assert.match(buildQuickstartSnippets(claude).curl, /"claude-sonnet-4-6"/);
+
+  const mistralSorted = [
+    { name: "Ministral 14B" },
+    { name: "Mistral Small 3.1" },
+    { name: "Ministral 8B" },
+  ].sort(compareModelVersions);
+  assert.equal(mistralSorted[0].name, "Mistral Small 3.1");
+  assert.equal(mistralSorted[1].name, "Ministral 14B");
+
+  const similar = findSimilarPricedModels(target, [
+    target,
+    { ...target, id: "m-cheap", name: "Cheap", input_price_per_mtok: 0.1, output_price_per_mtok: 0.4 },
+    { ...target, id: "m-close", name: "Close", input_price_per_mtok: 3.1, output_price_per_mtok: 14.5 },
+  ]);
+  assert.equal(similar[0].id, "m-close");
+});

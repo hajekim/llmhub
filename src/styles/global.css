@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@layer base {
+  * {
+    @apply border-border outline-accent/75;
+    scrollbar-width: auto;
+    scrollbar-color: var(--color-muted) transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-app min-h-screen text-sm leading-relaxed antialiased;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  a,
+  button,
+  input,
+  [role="button"],
+  [tabindex="0"],
+  #main-content {
+    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility max-w-app {
+  @apply max-w-7xl;
+}
+
+@utility app-layout {
+  @apply max-w-app mx-auto w-full px-4 sm:px-6 lg:px-8;
+}
+
+@utility active-nav {
+  @apply underline decoration-wavy decoration-2 underline-offset-8;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--badge-border);
+  background-color: var(--tan-499-surface);
+  color: var(--badge-text);
+  border-radius: 9999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+@keyframes row-flash {
+  0%, 70% { background-color: rgb(106 132 114 / 20%); }
+  100% { background-color: transparent; }
+}
+
+tr.row-highlight td {
+  animation: row-flash 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  tr.row-highlight td {
+    animation: none;
+    background-color: rgb(106 132 114 / 18%);
+  }
+}

@@ -19,21 +19,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
-      - name: Install pinned dependencies
+      - name: Install Python dependencies
         run: pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
 
-      - name: Run Python unit tests
-        run: pytest scripts/test_scraper.py -v
-
-      - name: Validate JSON data schema & consistency
-        run: python scripts/validate_data.py
-
-      - name: Check JS syntax & run unit tests
+      - name: Run Python unit tests & data validation
         run: |
-          node --check app.js
-          node --check src/constants.js
-          node --check src/calc.js
-          node --check src/state.js
-          node --check src/charts.js
-          node --test src/calc.test.mjs
+          pytest scripts/test_scraper.py -v
+          python scripts/validate_data.py
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run TypeScript unit tests
+        run: npm test
+
+      - name: Run Astro check & production build
+        run: npm run build
