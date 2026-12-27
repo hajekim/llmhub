@@ -77,6 +77,13 @@ python3 scripts/validate_data.py
 
 ---
 
+## 문서
+
+- [시스템 스펙 (SPEC.md)](docs/SPEC.md): 라우트·런타임 경계, `prices.json` / `open-models.json` 스키마 불변식, 프로바이더별 ID·공식 문서 URL·비용 계산 규칙, 주간 자동화 파이프라인 및 검증 게이트
+- [엔지니어링 백로그 (BACKLOG.md)](docs/BACKLOG.md): 3개 이상 모듈에 걸치는 대형 변경용 경량 Epic-Story-Task 백로그
+
+---
+
 ## 라이선스
 
 [MIT](LICENSE)

@@ -1,5 +1,6 @@
 # ── 프로젝트 전용 ──
 .superpowers/
+docs/superpowers/
 price_changes.txt
 .astro/
 
