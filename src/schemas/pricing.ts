@@ -32,6 +32,7 @@ export const DirectModelSchema = z
     description: z.string().optional(),
     input_modalities: z.array(z.string()).optional(),
     knowledge_cutoff: z.string().optional(),
+    docs_url: z.string().url().optional(),
     long_context: LongContextSchema.optional(),
   })
   .refine(m => m.output_price_per_mtok >= m.input_price_per_mtok, {

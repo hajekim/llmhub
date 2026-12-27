@@ -18,6 +18,7 @@ import {
   buildQuickstartSnippets,
   deriveApiModelId,
   findSimilarPricedModels,
+  resolveModelDocsUrl,
 } from "../src/lib/endpoints.ts";
 import {
   parseCalcUrlState,
@@ -94,6 +95,28 @@ test("getEffectiveCacheReadPrice scales proportionally when long cache price is 
   };
   assert.equal(getEffectiveCacheReadPrice(m, false), 0.2);
   assert.equal(getEffectiveCacheReadPrice(m, true), 0.4);
+
+  // Models without cache_read_price_per_mtok (e.g. GPT-5.4 Pro) must not receive synthetic cache discounts.
+  const noCache = calcModelCost(
+    {
+      id: "gpt-5-4-pro",
+      name: "GPT-5.4 Pro",
+      provider: "openai",
+      input_price_per_mtok: 60,
+      output_price_per_mtok: 240,
+    },
+    {
+      inputMode: "req",
+      inputTokens: 100_000,
+      outputTokens: 10_000,
+      requestCount: 10,
+      contextMode: "short",
+      cacheHitRate: 80,
+      batchMode: false,
+    },
+  );
+  assert.equal(noCache.usedCache, false);
+  assert.ok(Math.abs(noCache.inputCost - 60) < 1e-9);
 });
 
 test("version sorting, retirement, formatting, and median", () => {
@@ -185,4 +208,39 @@ test("endpoints helper generates valid SDK snippets, Anthropic hyphenated IDs, a
     { ...target, id: "m-close", name: "Close", input_price_per_mtok: 3.1, output_price_per_mtok: 14.5 },
   ]);
   assert.equal(similar[0].id, "m-close");
+
+  assert.equal(
+    resolveModelDocsUrl({ ...target, id: "gemini-3-1-flash-lite" }),
+    "https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-flash-lite",
+  );
+  assert.equal(
+    resolveModelDocsUrl({ ...target, id: "gemini-3-flash-preview" }),
+    "https://docs.cloud.google.com/gemini/platform/models/gemini/3-flash",
+  );
+  assert.equal(
+    resolveModelDocsUrl({ ...target, id: "gemini-titanium" }),
+    "https://docs.cloud.google.com/gemini/platform/models/google-models",
+  );
+  assert.equal(
+    resolveModelDocsUrl({
+      ...target,
+      id: "gpt-6-3-astra",
+      provider: "openai",
+      openrouter_id: "openai/gpt-6.3-astra",
+    }),
+    "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+  );
+  assert.equal(
+    resolveModelDocsUrl({
+      ...target,
+      id: "grok-4-20-multi-agent",
+      provider: "xai",
+      openrouter_id: "x-ai/grok-4.20-multi-agent",
+    }),
+    "https://docs.grok.com/developers/models/grok-4.20-multi-agent",
+  );
+  assert.equal(
+    resolveModelDocsUrl(claude),
+    "https://platform.claude.com/docs/en/models/overview",
+  );
 });

@@ -17,6 +17,7 @@ import {
   findMatchingOpenModel,
   findSimilarPricedModels,
   PROVIDER_META,
+  resolveModelDocsUrl,
 } from "../../lib/endpoints.ts";
 import type { DirectModel } from "../../schemas/pricing.ts";
 
@@ -44,6 +45,7 @@ interface Props {
 
 const { model, apiLastUpdated, openLastUpdated, allActive, openModels } = Astro.props;
 const meta = PROVIDER_META[model.provider];
+const docsUrl = resolveModelDocsUrl(model);
 const apiModelId = deriveApiModelId(model);
 const snippets = buildQuickstartSnippets(model);
 const similarModels = findSimilarPricedModels(model, allActive, 4);
@@ -117,7 +119,7 @@ const sdDays = daysUntil(model.shutdown_date);
 
         <div class="flex flex-wrap items-center gap-2">
           <a
-            href={meta.docsUrl}
+            href={docsUrl}
             target="_blank"
             rel="noopener"
             class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"

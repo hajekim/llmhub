@@ -15,7 +15,7 @@ export interface ProviderMeta {
 export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
   anthropic: {
     label: "Anthropic",
-    docsUrl: "https://platform.claude.com/docs/en/about-claude/models/overview",
+    docsUrl: "https://platform.claude.com/docs/en/models/overview",
     pricingUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
     endpointUrl: "https://api.anthropic.com/v1/messages",
     authHeader: "x-api-key: $ANTHROPIC_API_KEY",
@@ -35,7 +35,7 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
   },
   google: {
     label: "Google",
-    docsUrl: "https://cloud.google.com/vertex-ai/generative-ai/docs/models",
+    docsUrl: "https://docs.cloud.google.com/gemini/platform/models/google-models",
     pricingUrl: "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
     endpointUrl:
       "https://aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/global/publishers/google/models/{MODEL_ID}:generateContent",
@@ -46,7 +46,7 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
   },
   xai: {
     label: "xAI",
-    docsUrl: "https://docs.x.ai/developers/models",
+    docsUrl: "https://docs.grok.com/developers/models",
     pricingUrl: "https://docs.x.ai/developers/models",
     endpointUrl: "https://api.x.ai/v1/chat/completions",
     authHeader: "Authorization: Bearer $XAI_API_KEY",
@@ -76,6 +76,36 @@ export const CSP_REGION_DOCS = {
     defaultRegion: "Global Standard",
   },
 } as const;
+
+const GOOGLE_DOCS_OVERVIEW_ONLY = new Set([
+  "gemini-3-pro-preview",
+  "gemini-titanium",
+]);
+
+export function resolveModelDocsUrl(model: DirectModel): string {
+  if (model.docs_url) return model.docs_url;
+  const fallback = PROVIDER_META[model.provider].docsUrl;
+
+  if (model.provider === "google") {
+    if (GOOGLE_DOCS_OVERVIEW_ONLY.has(model.id) || !model.id.startsWith("gemini-")) {
+      return fallback;
+    }
+    const slug = model.id.slice("gemini-".length).replace(/-preview$/, "");
+    return `https://docs.cloud.google.com/gemini/platform/models/gemini/${slug}`;
+  }
+
+  if (model.provider === "openai") {
+    return `https://developers.openai.com/api/docs/models/${deriveApiModelId(model)}`;
+  }
+
+  if (model.provider === "xai") {
+    // xAI doc routes use dot minor versions (e.g. grok-4.7, grok-4.20-multi-agent).
+    const slug = model.id.replace(/^(grok-\d+)-(\d+)/, "$1.$2");
+    return `https://docs.grok.com/developers/models/${slug}`;
+  }
+
+  return fallback;
+}
 
 export function deriveApiModelId(model: DirectModel): string {
   // Anthropic Messages API requires hyphenated version IDs (e.g. claude-sonnet-4-6), not OpenRouter dot slugs.
