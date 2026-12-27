@@ -1,9 +1,4 @@
 ---
-interface Props {
-  apiLastUpdated: string;
-}
-
-const { apiLastUpdated } = Astro.props;
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const isActive = (href: string) => {
   if (href === "/") return pathname === "/";
@@ -13,14 +8,9 @@ const isActive = (href: string) => {
 
 <header class="app-layout">
   <div class="border-border bg-background flex flex-wrap items-center justify-between gap-3 border-b py-4 sm:py-5">
-    <div class="flex items-center gap-3">
-      <a href="/" class="text-xl font-semibold tracking-tight whitespace-nowrap sm:text-2xl">
-        llm<span class="text-accent">.haje.dev</span>
-      </a>
-      <span class="tan-badge hidden font-mono text-[11px] sm:inline-flex">
-        Data {apiLastUpdated}
-      </span>
-    </div>
+    <a href="/" class="text-xl font-semibold tracking-tight whitespace-nowrap sm:text-2xl">
+      llm<span class="text-accent">.haje.dev</span>
+    </a>
 
     <nav aria-label="Main navigation" class="flex items-center gap-4 sm:gap-6">
       <a
