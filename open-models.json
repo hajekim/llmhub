@@ -8,7 +8,7 @@
   "notes": {
     "aws_region": "US East (N. Virginia) standard; some models are only in other regions.",
     "azure_tier": "Global standard.",
-    "automation": "Monthly refresh from LiteLLM model_prices_and_context_window.json"
+    "automation": "Automated refresh from LiteLLM model_prices_and_context_window.json"
   },
   "models": [
     {

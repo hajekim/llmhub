@@ -469,7 +469,7 @@ def refresh_open_models(
         )
     )
     notes = dict(existing_data.get("notes") or {})
-    notes["automation"] = "LiteLLM model_prices_and_context_window.json 기반 월간 자동 갱신"
+    notes["automation"] = "Automated refresh from LiteLLM model_prices_and_context_window.json"
 
     result = {
         "last_updated": ts,
