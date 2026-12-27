@@ -1,5 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import RegionMap, { type ProviderRegionSource } from "../../components/charts/RegionMap.astro";
 import { loadCatalog } from "../../lib/data.ts";
 import {
   blended3to1,
@@ -19,7 +20,7 @@ import {
   PROVIDER_META,
   resolveModelDocsUrl,
 } from "../../lib/endpoints.ts";
-import type { DirectModel } from "../../schemas/pricing.ts";
+import type { DirectModel, ZdrInfo } from "../../schemas/pricing.ts";
 
 export function getStaticPaths() {
   const catalog = loadCatalog();
@@ -59,6 +60,39 @@ const longCache = model.long_context
   ? getEffectiveCacheReadPrice(model, true)
   : null;
 const sdDays = daysUntil(model.shutdown_date);
+const cspDeployments = model.csp_deployments ?? [];
+
+const ZDR_META: Record<ZdrInfo["status"], { label: string; cls: string }> = {
+  supported: {
+    label: "ZDR 지원",
+    cls: "border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)]",
+  },
+  enterprise_only: {
+    label: "ZDR (엔터프라이즈 승인)",
+    cls: "border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] text-[var(--warn)]",
+  },
+  unsupported: {
+    label: "ZDR 예외 (보관 의무)",
+    cls: "border-[var(--danger)] bg-[var(--danger-surface)] text-[var(--danger)]",
+  },
+  unknown: {
+    label: "ZDR 미확인",
+    cls: "border-border bg-muted text-muted-foreground",
+  },
+};
+
+const regionSources: ProviderRegionSource[] = [
+  {
+    provider: model.provider,
+    globalEndpoint: model.global_endpoint ?? true,
+    regions: model.regions ?? [],
+  },
+  ...cspDeployments.map(dep => ({
+    provider: dep.provider,
+    globalEndpoint: dep.global_endpoint,
+    regions: dep.regions,
+  })),
+];
 ---
 
 <Layout
@@ -228,6 +262,27 @@ const sdDays = daysUntil(model.shutdown_date);
               </button>
             </dd>
           </div>
+          {model.zdr && (
+            <div>
+              <dt class="text-muted-foreground mb-1">Zero Data Retention (ZDR)</dt>
+              <dd class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class:list={["rounded-full border px-2 py-0.5 text-[11px] font-semibold", ZDR_META[model.zdr.status].cls]}>
+                    {ZDR_META[model.zdr.status].label}
+                  </span>
+                  <a
+                    href={model.zdr.policy_url}
+                    target="_blank"
+                    rel="noopener"
+                    class="text-accent underline underline-offset-4"
+                  >
+                    공식 ZDR 정책 확인
+                  </a>
+                </div>
+                <p class="text-muted-foreground leading-relaxed">{model.zdr.note}</p>
+              </dd>
+            </div>
+          )}
           <div>
             <dt class="text-muted-foreground mb-1">제공 리전 / CSP 안내</dt>
             <dd class="space-y-1.5">
@@ -334,6 +389,113 @@ const sdDays = daysUntil(model.shutdown_date);
         </div>
       </div>
     </section>
+
+    <section class="bg-surface space-y-3 rounded-md border p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-muted-foreground text-xs font-semibold uppercase">지원 리전 엔드포인트 지도</h2>
+        <a
+          href={meta.regionDocsUrl}
+          target="_blank"
+          rel="noopener"
+          class="text-accent text-xs underline underline-offset-4"
+        >
+          {meta.regionDocsLabel}
+        </a>
+      </div>
+      <RegionMap sources={regionSources} />
+    </section>
+
+    {cspDeployments.length > 0 && (
+      <section class="bg-surface space-y-3 rounded-md border p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-muted-foreground text-xs font-semibold uppercase">
+            추가 CSP 엔드포인트 ({cspDeployments.length}개 클라우드)
+          </h2>
+          <a href="/open-models/" class="text-accent text-xs underline underline-offset-4">
+            Open Models CSP 비교
+          </a>
+        </div>
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {cspDeployments.map(dep => {
+            const cspLabel = CSP_REGION_DOCS[dep.provider].label;
+            const zdrStyle = ZDR_META[dep.zdr.status];
+            return (
+              <div class="bg-background space-y-2.5 rounded-md border p-3.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 font-semibold">
+                    <span class="dot" style={`background-color: var(--dot-${dep.provider})`} />
+                    <span>{cspLabel}</span>
+                  </div>
+                  <a
+                    href={dep.docs_url}
+                    target="_blank"
+                    rel="noopener"
+                    class="text-accent text-[11px] font-medium underline underline-offset-4"
+                  >
+                    공식 CSP 문서
+                  </a>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="text-muted-foreground text-[11px]">CSP Model ID</div>
+                  <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2 py-1 font-mono text-[11px]">
+                    <span class="truncate">{dep.model_id}</span>
+                    <button
+                      type="button"
+                      data-copy={dep.model_id}
+                      aria-label={`${cspLabel} Model ID 복사`}
+                      class="copy-btn text-accent shrink-0 font-semibold"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="text-muted-foreground text-[11px]">Endpoint</div>
+                  <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2 py-1 font-mono text-[11px]">
+                    <span class="break-all">{dep.endpoint_url}</span>
+                    <button
+                      type="button"
+                      data-copy={dep.endpoint_url}
+                      aria-label={`${cspLabel} Endpoint 복사`}
+                      class="copy-btn text-accent shrink-0 font-semibold"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class:list={["rounded-full border px-2 py-0 text-[10px] font-semibold", zdrStyle.cls]}>
+                      {zdrStyle.label}
+                    </span>
+                    <a
+                      href={dep.zdr.policy_url}
+                      target="_blank"
+                      rel="noopener"
+                      class="text-accent text-[11px] underline underline-offset-4"
+                    >
+                      ZDR 정책
+                    </a>
+                  </div>
+                  <p class="text-muted-foreground text-[11px] leading-relaxed">{dep.zdr.note}</p>
+                </div>
+
+                <div class="text-muted-foreground border-t pt-2 font-mono text-[10px]">
+                  {dep.global_endpoint && <span>Global</span>}
+                  {dep.global_endpoint && dep.regions.length > 0 && <span> · </span>}
+                  {dep.regions.length > 0
+                    ? <span>리전 {dep.regions.length}개 ({dep.regions.slice(0, 4).join(", ")}{dep.regions.length > 4 ? " 외" : ""})</span>
+                    : !dep.global_endpoint && <span>공식 리전표 참조</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    )}
 
     <section class="bg-surface rounded-md border p-4">
       <h2 class="text-muted-foreground mb-3 text-xs font-semibold uppercase">유사 단가 대안 모델</h2>

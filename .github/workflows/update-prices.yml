@@ -25,10 +25,13 @@ jobs:
         run: pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
 
       - name: Run scraper unit tests
-        run: pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py -v
+        run: pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py scripts/test_deployments.py -v
 
       - name: Scrape direct API prices
         run: python scripts/scrape_prices.py --write-summary
+
+      - name: Enrich ZDR, regions, and multi-CSP deployments
+        run: python scripts/enrich_deployments.py
 
       - name: Refresh open-model CSP prices
         run: python scripts/update_open_models.py --write-summary
@@ -77,7 +80,7 @@ jobs:
             "$(date -u '+%Y-%m-%d')" "$CHANGES" "$OPEN_CHANGES")"
           git push -f origin "$BRANCH"
           EXISTING_PR="$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
-          PR_BODY="$(printf '### 직접 API 가격·라이프사이클 변동 내역\n\n```\n%s\n```\n\n### 오픈 모델(CSP) 가격 변동 내역\n\n```\n%s\n```\n\n- `price_changes.txt`에 `[REVIEW]` 항목이 있다면 공식 가격표에서 누락된 활성 모델 목록이므로 머지 전 수동 확인이 필요합니다.\n- `pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py -v`: 통과\n- `python scripts/validate_data.py`: 통과\n- `npm test`: 통과\n- `npm run build`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES" "$OPEN_CHANGES")"
+          PR_BODY="$(printf '### 직접 API 가격·라이프사이클 변동 내역\n\n```\n%s\n```\n\n### 오픈 모델(CSP) 가격 변동 내역\n\n```\n%s\n```\n\n- `price_changes.txt`에 `[REVIEW]` 항목이 있다면 공식 가격표에서 누락된 활성 모델 목록이므로 머지 전 수동 확인이 필요합니다.\n- `pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py scripts/test_deployments.py -v`: 통과\n- `python scripts/validate_data.py`: 통과\n- `npm test`: 통과\n- `npm run build`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES" "$OPEN_CHANGES")"
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --body "$PR_BODY"
           else

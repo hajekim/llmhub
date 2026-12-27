@@ -17,6 +17,26 @@ export const LongContextSchema = z
     { message: "long_context.cache_read_price_per_mtok must be <= input_price_per_mtok" },
   );
 
+const HttpsUrlSchema = z.string().url().refine(u => u.startsWith("https://"), {
+  message: "URL must start with https://",
+});
+
+export const ZdrInfoSchema = z.object({
+  status: z.enum(["supported", "enterprise_only", "unsupported", "unknown"]),
+  policy_url: HttpsUrlSchema,
+  note: z.string().min(1),
+});
+
+export const CspDeploymentSchema = z.object({
+  provider: z.enum(["aws", "gcp", "azure"]),
+  model_id: z.string().min(1),
+  endpoint_url: z.string().min(1),
+  docs_url: HttpsUrlSchema,
+  regions: z.array(z.string().min(1)).default([]),
+  global_endpoint: z.boolean().default(false),
+  zdr: ZdrInfoSchema,
+});
+
 export const DirectModelSchema = z
   .object({
     id: z.string().min(1),
@@ -32,7 +52,11 @@ export const DirectModelSchema = z
     description: z.string().optional(),
     input_modalities: z.array(z.string()).optional(),
     knowledge_cutoff: z.string().optional(),
-    docs_url: z.string().url().optional(),
+    docs_url: HttpsUrlSchema.optional(),
+    zdr: ZdrInfoSchema.optional(),
+    regions: z.array(z.string().min(1)).optional(),
+    global_endpoint: z.boolean().optional(),
+    csp_deployments: z.array(CspDeploymentSchema).optional(),
     long_context: LongContextSchema.optional(),
   })
   .refine(m => m.output_price_per_mtok >= m.input_price_per_mtok, {
@@ -88,6 +112,8 @@ export const OpenModelsFileSchema = z
   );
 
 export type LongContext = z.infer<typeof LongContextSchema>;
+export type ZdrInfo = z.infer<typeof ZdrInfoSchema>;
+export type CspDeployment = z.infer<typeof CspDeploymentSchema>;
 export type DirectModel = z.infer<typeof DirectModelSchema>;
 export type PricesFile = z.infer<typeof PricesFileSchema>;
 export type CspPrice = z.infer<typeof CspPriceSchema>;

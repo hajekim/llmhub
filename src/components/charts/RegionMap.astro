@@ -1,0 +1,265 @@
+---
+import { lookupRegion, projectLatLon } from "../../lib/regions.ts";
+import { PROVIDER_LABELS, type AnyProvider } from "../../lib/calc.ts";
+
+export interface ProviderRegionSource {
+  provider: AnyProvider;
+  globalEndpoint: boolean;
+  regions: string[];
+}
+
+interface Props {
+  sources: ProviderRegionSource[];
+}
+
+const { sources } = Astro.props;
+
+const W = 800;
+const H = 380;
+
+interface PlottedPin {
+  key: string;
+  code: string;
+  label: string;
+  area: string;
+  x: number;
+  y: number;
+  providers: AnyProvider[];
+  primaryProvider: AnyProvider;
+  isMultiRegion: boolean;
+}
+
+const pinMap = new Map<string, PlottedPin>();
+const globalProviders: AnyProvider[] = [];
+
+for (const src of sources) {
+  if (src.globalEndpoint) {
+    if (!globalProviders.includes(src.provider)) {
+      globalProviders.push(src.provider);
+    }
+  }
+  for (const code of src.regions) {
+    const meta = lookupRegion(code);
+    if (!meta) continue;
+    const { x, y } = projectLatLon(meta.lat, meta.lon, W, H);
+    const coordKey = `${Math.round(x / 6)}_${Math.round(y / 6)}_${meta.code}`;
+    const existing = pinMap.get(coordKey);
+    if (existing) {
+      if (!existing.providers.includes(src.provider)) {
+        existing.providers.push(src.provider);
+      }
+    } else {
+      pinMap.set(coordKey, {
+        key: coordKey,
+        code: meta.code,
+        label: meta.label,
+        area: meta.area,
+        x,
+        y,
+        providers: [src.provider],
+        primaryProvider: src.provider,
+        isMultiRegion: Boolean(meta.isMultiRegion),
+      });
+    }
+  }
+}
+
+const pins = Array.from(pinMap.values());
+const pinProviders = Array.from(new Set(pins.flatMap(p => p.providers)));
+const showFilter = pinProviders.length > 1;
+---
+
+<div class="region-map-wrap space-y-3" data-region-map>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      {globalProviders.length > 0 && (
+        <span class="tan-badge">
+          Global Endpoint: {globalProviders.map(p => PROVIDER_LABELS[p]).join(" · ")}
+        </span>
+      )}
+      <span class="text-muted-foreground font-mono">
+        {pins.length > 0 ? `확인된 리전 포인트 ${pins.length}개` : "글로벌 단일 엔드포인트 제공"}
+      </span>
+    </div>
+
+    {showFilter && (
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="지도 프로바이더 필터">
+        <button
+          type="button"
+          data-map-filter="all"
+          aria-pressed="true"
+          class="map-filter-btn border-[var(--badge-border)] bg-background text-foreground rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+        >
+          All
+        </button>
+        {pinProviders.map(prov => (
+          <button
+            type="button"
+            data-map-filter={prov}
+            aria-pressed="false"
+            class="map-filter-btn border-border bg-muted/50 text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+          >
+            <span class="dot" style={`background-color: var(--dot-${prov})`} />
+            {PROVIDER_LABELS[prov]}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div class="bg-muted/40 relative overflow-hidden rounded-md border p-2">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      class="h-auto w-full select-none"
+      role="group"
+      aria-label="지원 클라우드 리전 세계 지도"
+    >
+      <!-- Subtle graticule lines -->
+      <g stroke="var(--border)" stroke-width="0.6" stroke-dasharray="3 4" opacity="0.55">
+        <line x1="0" y1="95" x2={W} y2="95" />
+        <line x1="0" y1="190" x2={W} y2="190" />
+        <line x1="0" y1="285" x2={W} y2="285" />
+        <line x1="200" y1="0" x2="200" y2={H} />
+        <line x1="400" y1="0" x2="400" y2={H} />
+        <line x1="600" y1="0" x2="600" y2={H} />
+      </g>
+
+      <!-- Stylized inline SVG world continents (equirectangular 800x380) -->
+      <g fill="var(--muted)" stroke="var(--border)" stroke-width="1" stroke-linejoin="round">
+        <!-- North America -->
+        <path d="M58,64 L112,48 L192,48 L244,68 L252,102 L222,126 L194,148 L178,176 L158,170 L140,148 L112,130 L86,104 Z" />
+        <!-- Greenland -->
+        <path d="M254,30 L302,24 L322,46 L296,68 L266,60 Z" />
+        <!-- South America -->
+        <path d="M198,194 L238,196 L278,224 L288,256 L264,300 L236,336 L220,330 L212,282 L194,242 Z" />
+        <!-- Europe -->
+        <path d="M368,66 L412,52 L462,56 L478,86 L454,108 L416,112 L386,108 L368,94 Z" />
+        <!-- Africa -->
+        <path d="M366,130 L424,126 L468,144 L488,186 L474,242 L442,292 L416,288 L398,236 L362,190 L356,154 Z" />
+        <!-- Middle East & Asia -->
+        <path d="M466,112 L526,126 L562,112 L624,62 L716,66 L746,104 L718,146 L682,172 L642,192 L592,190 L554,180 L516,166 L482,150 Z" />
+        <!-- Japan / East Asia islands -->
+        <path d="M700,114 L716,108 L722,126 L706,134 Z" />
+        <!-- Southeast Asia islands -->
+        <path d="M636,204 L676,208 L692,220 L656,222 Z" />
+        <!-- Australia -->
+        <path d="M664,254 L728,248 L754,274 L742,312 L694,316 L662,292 Z" />
+      </g>
+
+      <!-- Plotted region points -->
+      {pins.map(pin => {
+        const provNames = pin.providers.map(p => PROVIDER_LABELS[p]).join(", ");
+        const desc = `${pin.code} (${pin.label}) — ${provNames}`;
+        return (
+          <g
+            class="map-pin"
+            data-pin-providers={pin.providers.join(",")}
+            data-pin-label={desc}
+          >
+            {pin.isMultiRegion && (
+              <circle
+                cx={pin.x}
+                cy={pin.y}
+                r="10"
+                fill={`var(--dot-${pin.primaryProvider})`}
+                opacity="0.2"
+              />
+            )}
+            <circle
+              cx={pin.x}
+              cy={pin.y}
+              r={pin.isMultiRegion ? "6" : "5"}
+              fill={`var(--dot-${pin.primaryProvider})`}
+              stroke="var(--surface)"
+              stroke-width="1.5"
+              role="button"
+              tabindex="0"
+              aria-label={desc}
+              style="transform-box: fill-box; transform-origin: center;"
+              class="cursor-pointer transition-transform hover:scale-125 focus-visible:scale-125"
+            >
+              <title>{desc}</title>
+            </circle>
+          </g>
+        );
+      })}
+    </svg>
+
+    <div
+      data-map-readout
+      role="status"
+      aria-live="polite"
+      class="text-muted-foreground mt-1.5 min-h-[1.25rem] truncate px-1 font-mono text-[11px]"
+    >
+      {pins.length > 0
+        ? "지도의 리전 포인트에 마우스를 올리거나 키보드로 포커스하면 상세 정보를 표시합니다."
+        : "이 모델은 개별 리전 지정 없이 글로벌 API 엔드포인트로 제공됩니다."}
+    </div>
+  </div>
+
+  {pins.length > 0 && (
+    <div class="flex flex-wrap gap-1.5">
+      {pins.map(pin => (
+        <span
+          class="map-chip bg-background inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 font-mono text-[11px]"
+          data-pin-providers={pin.providers.join(",")}
+        >
+          <span class="dot" style={`background-color: var(--dot-${pin.primaryProvider})`} />
+          <span>{pin.code}</span>
+          <span class="text-muted-foreground font-sans text-[10px]">{pin.label}</span>
+        </span>
+      ))}
+    </div>
+  )}
+</div>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll("[data-region-map]").forEach(root => {
+      const readout = root.querySelector("[data-map-readout]");
+      const pins = Array.from(root.querySelectorAll(".map-pin"));
+      const chips = Array.from(root.querySelectorAll(".map-chip"));
+      const filterBtns = Array.from(root.querySelectorAll(".map-filter-btn"));
+
+      pins.forEach(pin => {
+        const label = pin.getAttribute("data-pin-label") || "";
+        const circle = pin.querySelector("circle[role='button']");
+        if (!circle) return;
+        const show = () => {
+          if (readout) readout.textContent = label;
+        };
+        circle.addEventListener("mouseenter", show);
+        circle.addEventListener("focus", show);
+        circle.addEventListener("click", show);
+        circle.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            show();
+          }
+        });
+      });
+
+      filterBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-map-filter") || "all";
+          filterBtns.forEach(b => {
+            const active = b === btn;
+            b.setAttribute("aria-pressed", String(active));
+            b.classList.toggle("border-[var(--badge-border)]", active);
+            b.classList.toggle("bg-background", active);
+            b.classList.toggle("text-foreground", active);
+            b.classList.toggle("bg-muted/50", !active);
+            b.classList.toggle("text-muted-foreground", !active);
+          });
+          const toggleVisibility = el => {
+            const provs = (el.getAttribute("data-pin-providers") || "").split(",");
+            const visible = target === "all" || provs.includes(target);
+            el.classList.toggle("hidden", !visible);
+          };
+          pins.forEach(toggleVisibility);
+          chips.forEach(toggleVisibility);
+        });
+      });
+    });
+  })();
+</script>

@@ -23,7 +23,7 @@
 | `/` | `src/pages/index.astro`, `src/components/islands/CalculatorIsland.tsx`, `src/components/charts/SvgBarChart.tsx` | Workload presets, Per Req and Raw Total modes, Prompt Cache (0-90%), Batch API (-50%), Short/Auto/Long Context, `>Ctx` overflow badge, up to 4 pinned rows, family filter auto-enabling CSPs, 30-day CSP staleness banner, URL state sync, Markdown export, HTML bar chart (stacked Input/Output in Linear mode, single Total Cost bar in Log mode) |
 | `/pricing/` | `src/pages/pricing.astro`, `src/components/islands/PricingIsland.tsx`, `src/components/charts/SvgScatterPlot.tsx` | Active direct-API price table (Input, Output, Cache Read, Blended 3:1), global Long Context toggle, 30-day imminent shutdown alert banner, keyboard-accessible SVG scatter plot |
 | `/open-models/` | `src/pages/open-models.astro`, `src/components/islands/OpenModelsIsland.tsx` | AWS Bedrock, GCP Model Garden, and Azure AI Foundry comparison matrix, lowest-cost highlight and savings (`-XX%`) by Blended/Input/Output, 30-day staleness banner |
-| `/models/[id]/` | `src/pages/models/[id].astro` (zero Preact islands, one `<script is:inline>` in `[id].astro` for copy buttons and `tablist` keyboard nav) | Static detail pages for all 44 active direct models: summary, modalities, context limit, knowledge cutoff, Short price cards and Long Context strip, copyable API/OpenRouter IDs and endpoints, Python/curl Quickstart `tablist`, per-model official docs links, per-provider region links, matched CSP reference pricing, 4 similar-priced alternatives |
+| `/models/[id]/` | `src/pages/models/[id].astro`, `src/components/charts/RegionMap.astro` (zero Preact islands, inline `<script is:inline>` for copy, `tablist`, and map interactions) | Static detail pages for all 44 active direct models: summary, modalities, context limit, knowledge cutoff, Short price cards and Long Context strip, ZDR status and official policy link, inline SVG supported-region world map with provider filter, copyable API/OpenRouter IDs and endpoints, Python/curl Quickstart `tablist`, per-model official docs links, multi-CSP deployment cards (AWS Bedrock, GCP Vertex AI, Azure AI Foundry with CSP ZDR, endpoints, regions, and official CSP docs), matched CSP reference pricing, 4 similar-priced alternatives |
 | `/404.html` | `src/pages/404.astro` | Static 404 recovery page with links to `/` and `/pricing/` |
 
 ---
@@ -49,7 +49,7 @@ Validation is split across Zod (`src/schemas/pricing.ts`), CI (`scripts/validate
 | First-line `description` keeps link label text (`[label](url)` → `label`), collapses whitespace, caps at 260 chars, and trims at `. ` or a clause boundary when `>= 40` chars | `scrape_prices.py` sanitization only |
 
 - **Runtime retirement filter**: `isModelRetired()` in `src/lib/calc.ts` hides every model with `deprecated: true` or `shutdown_date < today_utc` from all routes and static model cards.
-- **Client payload projection**: `loadCatalog()` in `src/lib/data.ts` strips `description`, `input_modalities`, and `knowledge_cutoff` into `SlimDirectModel` before passing props to Preact islands.
+- **Client payload projection**: `loadCatalog()` in `src/lib/data.ts` strips `description`, `input_modalities`, `knowledge_cutoff`, `docs_url`, `zdr`, `regions`, `global_endpoint`, and `csp_deployments` into `SlimDirectModel` before passing props to Preact islands.
 
 ### 3.2 `open-models.json`
 - **Top-level fields**: `last_updated` (required) and `models`, plus optional `sources` and `notes` (present in the file, marked `.optional()` in Zod). Each CSP entry (`aws`, `gcp`, `azure`) may be `null` or `{ input, output, note? }`.
@@ -82,8 +82,9 @@ Validation is split across Zod (`src/schemas/pricing.ts`), CI (`scripts/validate
 
 - **Workflow**: `.github/workflows/update-prices.yml` runs every Monday at 01:00 UTC (10:00 KST, `0 1 * * 1`) and on `workflow_dispatch`.
 - **Pipeline stages**:
-  1. Run offline Python tests: `pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py -v`.
-  2. Run `python scripts/scrape_prices.py --write-summary`:
+  1. Run offline Python tests: `pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py scripts/test_deployments.py -v`.
+  2. Run `python scripts/scrape_prices.py --write-summary` and `python scripts/enrich_deployments.py`:
+     - `enrich_deployments.py` parses Google `locations` tables and LiteLLM's CSP catalog to attach verified ZDR policies, supported regions, and AWS/GCP/Azure `csp_deployments` to active models (preserving existing data if an upstream fetch fails).
      - Scrapes official HTML pricing pages for Google, OpenAI, and Anthropic. Pulls xAI (`x-ai/grok-*`) prices from OpenRouter's `/api/v1/models` JSON. Individual HTTP fetch failures return `[]`.
      - Runs `validate_scraped()` before merging. Exits `1` unconditionally if `scraped` is empty. Otherwise aborts with exit `1` and calls `write_history(..., success=False)` (unless `--allow-anomalies` is passed) if any provider returns `0` models, any `input`/`output` price changes by `>80%`, `input`/`output` is missing or `< 0`, `output < input`, or a model name is empty or fails hygiene checks (`>60` chars or control/PUA characters).
      - Runs `enrich_with_openrouter()`: fills `openrouter_id` only when missing, and overwrites `max_context_tokens`, `description`, `input_modalities`, and `knowledge_cutoff` whenever OpenRouter differs.
@@ -104,7 +105,7 @@ Validation is split across Zod (`src/schemas/pricing.ts`), CI (`scripts/validate
 Every change must exit `0` on all commands below before merge:
 
 ```bash
-pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py -v
+pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py scripts/test_deployments.py -v
 python3 scripts/validate_data.py
 npm test
 npm run build

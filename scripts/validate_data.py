@@ -15,6 +15,8 @@ PRICES_FILE = ROOT / "prices.json"
 OPEN_MODELS_FILE = ROOT / "open-models.json"
 VALID_PROVIDERS = {"anthropic", "openai", "google", "xai"}
 VALID_FAMILIES = {"meta", "mistral", "deepseek", "qwen", "gemma", "grok"}
+VALID_CSPS = {"aws", "gcp", "azure"}
+VALID_ZDR_STATUSES = {"supported", "enterprise_only", "unsupported", "unknown"}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -85,6 +87,65 @@ def validate_all(today_iso: str | None = None) -> list[str]:
         desc = m.get("description")
         if isinstance(desc, str) and desc.endswith("..."):
             errors.append(f"prices.json: '{name}' description이 '...'으로 중간 절단됨")
+
+        zdr = m.get("zdr")
+        if zdr is not None:
+            if (
+                not isinstance(zdr, dict)
+                or zdr.get("status") not in VALID_ZDR_STATUSES
+                or not isinstance(zdr.get("policy_url"), str)
+                or not zdr["policy_url"].startswith("https://")
+                or not isinstance(zdr.get("note"), str)
+                or not zdr["note"].strip()
+            ):
+                errors.append(f"prices.json: '{name}' zdr 필드 형식 오류")
+
+        if "global_endpoint" in m and not isinstance(m["global_endpoint"], bool):
+            errors.append(f"prices.json: '{name}' global_endpoint는 boolean이어야 함")
+
+        if "regions" in m:
+            if not isinstance(m["regions"], list) or any(
+                not isinstance(r, str) or not r.strip() for r in m["regions"]
+            ):
+                errors.append(f"prices.json: '{name}' regions 필드 형식 오류")
+
+        csp_deps = m.get("csp_deployments")
+        if csp_deps is not None:
+            if not isinstance(csp_deps, list):
+                errors.append(f"prices.json: '{name}' csp_deployments는 배열이어야 함")
+            else:
+                seen_csps: set[str] = set()
+                for dep in csp_deps:
+                    if not isinstance(dep, dict) or dep.get("provider") not in VALID_CSPS:
+                        errors.append(f"prices.json: '{name}' csp_deployments provider 오류")
+                        continue
+                    if dep["provider"] in seen_csps:
+                        errors.append(f"prices.json: '{name}' csp_deployments 중복 provider '{dep['provider']}'")
+                    seen_csps.add(dep["provider"])
+                    if (
+                        not isinstance(dep.get("model_id"), str)
+                        or not dep["model_id"].strip()
+                        or not isinstance(dep.get("endpoint_url"), str)
+                        or not dep["endpoint_url"].startswith("https://")
+                        or not isinstance(dep.get("docs_url"), str)
+                        or not dep["docs_url"].startswith("https://")
+                    ):
+                        errors.append(f"prices.json: '{name}' ({dep['provider']}) csp_deployments 필수 필드 오류")
+                    if "regions" in dep and (
+                        not isinstance(dep["regions"], list)
+                        or any(not isinstance(r, str) or not r.strip() for r in dep["regions"])
+                    ):
+                        errors.append(f"prices.json: '{name}' ({dep['provider']}) csp_deployments regions 형식 오류")
+                    dz = dep.get("zdr")
+                    if (
+                        not isinstance(dz, dict)
+                        or dz.get("status") not in VALID_ZDR_STATUSES
+                        or not isinstance(dz.get("policy_url"), str)
+                        or not dz["policy_url"].startswith("https://")
+                        or not isinstance(dz.get("note"), str)
+                        or not dz["note"].strip()
+                    ):
+                        errors.append(f"prices.json: '{name}' ({dep['provider']}) csp_deployments zdr 오류")
 
         if m.get("deprecated"):
             deprecated_names.add(name.lower())

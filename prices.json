@@ -58,6 +58,16 @@
         "video",
         "file",
         "audio"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "eu",
+        "us"
       ]
     },
     {
@@ -88,7 +98,14 @@
         "audio",
         "video"
       ],
-      "cache_read_price_per_mtok": 0.05
+      "cache_read_price_per_mtok": 0.05,
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": []
     },
     {
       "id": "gemini-2-5-pro",
@@ -142,7 +159,14 @@
         "image",
         "text",
         "video"
-      ]
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": []
     },
     {
       "id": "gpt-5-4",
@@ -201,6 +225,31 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "azure",
+          "model_id": "gpt-5.4-pro",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -218,7 +267,29 @@
         "image",
         "text"
       ],
-      "knowledge_cutoff": "2025-12-01"
+      "knowledge_cutoff": "2025-12-01",
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "azure",
+          "model_id": "gpt-5.5-pro",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
+      ]
     },
     {
       "id": "claude-haiku-3",
@@ -304,6 +375,63 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-sonnet-4-6",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-4-6/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-sonnet-4-6",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-sonnet-4-6",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "asia-southeast1",
+            "europe-west1",
+            "us-east5"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-sonnet-4-6",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -340,6 +468,62 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-opus-4-6-v1",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-4-6-v1/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-opus-4-6",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-opus-4-6",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "asia-southeast1",
+            "europe-west1",
+            "us-east5"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-opus-4-6",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -358,6 +542,62 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-opus-4-7",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-4-7/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-opus-4-7",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-opus-4-7",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-opus-4-7",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -435,6 +675,54 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unknown",
+        "policy_url": "https://docs.grok.com/developers/models",
+        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "xai.grok-4.3",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/xai.grok-4.3/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [],
+          "global_endpoint": false,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "grok-4.3",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/xai/models/grok-4.3",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/grok",
+          "regions": [],
+          "global_endpoint": false,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "grok-4.3",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -453,7 +741,42 @@
         "image",
         "file"
       ],
-      "knowledge_cutoff": "2025-09-01"
+      "knowledge_cutoff": "2025-09-01",
+      "zdr": {
+        "status": "unknown",
+        "policy_url": "https://docs.grok.com/developers/models",
+        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "gcp",
+          "model_id": "grok-4.20-reasoning",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/xai/models/grok-4.20-reasoning",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/grok",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "grok-4-20-reasoning",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
+      ]
     },
     {
       "id": "grok-4-20-multi-agent",
@@ -471,7 +794,14 @@
         "image",
         "file"
       ],
-      "knowledge_cutoff": "2025-09-01"
+      "knowledge_cutoff": "2025-09-01",
+      "zdr": {
+        "status": "unknown",
+        "policy_url": "https://docs.grok.com/developers/models",
+        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요)."
+      },
+      "global_endpoint": true,
+      "regions": []
     },
     {
       "id": "gpt-5-4-mini",
@@ -489,7 +819,32 @@
         "text"
       ],
       "knowledge_cutoff": "2025-08-31",
-      "cache_read_price_per_mtok": 0.075
+      "cache_read_price_per_mtok": 0.075,
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "azure",
+          "model_id": "gpt-5.4-mini",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
+      ]
     },
     {
       "id": "gpt-5-4-nano",
@@ -527,7 +882,24 @@
         "file",
         "audio"
       ],
-      "knowledge_cutoff": "2025-01-01"
+      "knowledge_cutoff": "2025-01-01",
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "asia-northeast1",
+        "asia-south1",
+        "asia-southeast1",
+        "australia-southeast1",
+        "eu",
+        "europe-west2",
+        "europe-west3",
+        "northamerica-northeast1",
+        "us"
+      ]
     },
     {
       "id": "claude-fable-5-2",
@@ -544,6 +916,60 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-fable-5-2",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-fable-5-2/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-fable-5-2",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-fable-5-2",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-fable-5-2",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -561,6 +987,59 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-opus-5-6",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-5-6/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-opus-5-6",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-opus-5-6",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-opus-5-6",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -578,6 +1057,59 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-sonnet-5-6",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-5-6/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-sonnet-5-6",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-sonnet-5-6",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-sonnet-5-6",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -595,6 +1127,63 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-haiku-5-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-haiku-5-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-haiku-5-5",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-haiku-5-5",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "asia-northeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-haiku-5-5",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -612,6 +1201,57 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-mythos-5-2",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-mythos-5-2/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-mythos-5-2",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-mythos-5-2",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [],
+          "global_endpoint": false,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-mythos-5-2",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -629,6 +1269,60 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-fable-5-1",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-fable-5-1/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-fable-5-1",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-fable-5-1",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-fable-5-1",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -647,7 +1341,44 @@
         "image",
         "file"
       ],
-      "knowledge_cutoff": "2026-06-01"
+      "knowledge_cutoff": "2026-06-01",
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-mythos-5-1",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-mythos-5-1/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-mythos-5-1",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
+      ]
     },
     {
       "id": "claude-fable-5",
@@ -664,6 +1395,62 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-fable-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-fable-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-fable-5",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-fable-5",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-fable-5",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -682,7 +1469,31 @@
         "image",
         "file"
       ],
-      "knowledge_cutoff": "2026-01-01"
+      "knowledge_cutoff": "2026-01-01",
+      "zdr": {
+        "status": "unsupported",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "Anthropic Covered Models 대상(기본 30일 안전 모니터링 예외 적용; EFS ZDR 등 별도 승인·워크스페이스 분리 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "us.anthropic.claude-mythos-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/us.anthropic.claude-mythos-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": false,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "AWS Bedrock 배포이나 Anthropic Covered Models 안전 정책 적용 여부를 계정팀과 별도 확인 필요."
+          }
+        }
+      ]
     },
     {
       "id": "claude-opus-5-5",
@@ -699,6 +1510,63 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-opus-5-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-5-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-opus-5-5",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-opus-5-5",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "asia-northeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-opus-5-5",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -716,6 +1584,62 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-opus-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-opus-5",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-opus-5",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-opus-5",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -733,6 +1657,62 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-opus-4-8",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-4-8/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-opus-4-8",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-opus-4-8",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-opus-4-8",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -750,6 +1730,63 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-sonnet-5-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-5-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-sonnet-5-5",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-sonnet-5-5",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "asia-northeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-sonnet-5-5",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -767,6 +1804,62 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+        "note": "상업용 ZDR 계약 승인 필요 (Messages·Token Counting API 적용, Batch·Files·Workbench 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "anthropic.claude-sonnet-5",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-5/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
+          "regions": [
+            "apac",
+            "australia-southeast1",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "claude-sonnet-5",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/anthropic/models/claude-sonnet-5",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/claude",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "claude-sonnet-5",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+            "note": "Microsoft Foundry 내 Claude는 Anthropic이 데이터 처리 주체이며 상업용 ZDR 계약·Covered Models 예외 확인 필요."
+          }
+        }
       ]
     },
     {
@@ -791,6 +1884,47 @@
         "image",
         "text",
         "audio"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "global.openai.gpt-6.3-astra",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/global.openai.gpt-6.3-astra/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "gpt-6.3-astra",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [
+            "apac",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -814,6 +1948,47 @@
         "file",
         "image",
         "text"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "openai.gpt-6.2-sol",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/openai.gpt-6.2-sol/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "gpt-6.2-sol",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [
+            "apac",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -837,6 +2012,47 @@
         "file",
         "image",
         "text"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "global.openai.gpt-6.1-terra",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/global.openai.gpt-6.1-terra/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "gpt-6.1-terra",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [
+            "apac",
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -860,6 +2076,46 @@
         "file",
         "image",
         "text"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://developers.openai.com/api/docs/guides/your-data",
+        "note": "엔터프라이즈 ZDR 승인 필요 (무상태 Responses/Chat store=false 적용, Batch·Files·Assistants 제외)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "openai.gpt-6-luna",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/openai.gpt-6-luna/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "gpt-6-luna",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [
+            "eu",
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -879,6 +2135,16 @@
         "image",
         "text",
         "video"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "eu",
+        "us"
       ]
     },
     {
@@ -898,6 +2164,16 @@
         "image",
         "text",
         "video"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "eu",
+        "us"
       ]
     },
     {
@@ -917,6 +2193,15 @@
         "image",
         "text",
         "video"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "us"
       ]
     },
     {
@@ -936,6 +2221,16 @@
         "image",
         "text",
         "video"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "eu",
+        "us"
       ]
     },
     {
@@ -955,6 +2250,18 @@
         "image",
         "text",
         "video"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "asia-southeast1",
+        "eu",
+        "europe-west2",
+        "us"
       ]
     },
     {
@@ -964,7 +2271,14 @@
       "input_price_per_mtok": 6.0,
       "output_price_per_mtok": 30.0,
       "deprecated": false,
-      "cache_read_price_per_mtok": 0.3
+      "cache_read_price_per_mtok": 0.3,
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": []
     },
     {
       "id": "gemini-3-8-flash",
@@ -983,6 +2297,18 @@
         "video",
         "file",
         "audio"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "asia-northeast1",
+        "eu",
+        "northamerica-northeast1",
+        "us"
       ]
     },
     {
@@ -1003,7 +2329,17 @@
         "file",
         "audio"
       ],
-      "shutdown_date": "2027-01-28"
+      "shutdown_date": "2027-01-28",
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "eu",
+        "us"
+      ]
     },
     {
       "id": "gemini-3-6-flash",
@@ -1023,7 +2359,17 @@
         "file",
         "audio"
       ],
-      "shutdown_date": "2027-01-28"
+      "shutdown_date": "2027-01-28",
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "eu",
+        "us"
+      ]
     },
     {
       "id": "gemini-3-5-flash-lite",
@@ -1042,6 +2388,17 @@
         "video",
         "file",
         "audio"
+      ],
+      "zdr": {
+        "status": "enterprise_only",
+        "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+        "note": "Google Cloud 어뷰즈 모니터링 예외 승인 시 적용 (캐싱·Google Search Grounding 비활성화 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [
+        "asia-south1",
+        "eu",
+        "us"
       ]
     },
     {
@@ -1059,6 +2416,58 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unknown",
+        "policy_url": "https://docs.grok.com/developers/models",
+        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "global.xai.grok-4.7",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/global.xai.grok-4.7/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "grok-4.7",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/xai/models/grok-4.7",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/grok",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "grok-4.7",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -1076,6 +2485,58 @@
         "text",
         "image",
         "file"
+      ],
+      "zdr": {
+        "status": "unknown",
+        "policy_url": "https://docs.grok.com/developers/models",
+        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요)."
+      },
+      "global_endpoint": true,
+      "regions": [],
+      "csp_deployments": [
+        {
+          "provider": "aws",
+          "model_id": "global.xai.grok-4.6",
+          "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/global.xai.grok-4.6/converse",
+          "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "supported",
+            "policy_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+            "note": "AWS Bedrock 데이터 보호 정책 적용(Model Invocation Logging 미활성화 기준, 세부 프라이버시 FAQ 확인)."
+          }
+        },
+        {
+          "provider": "gcp",
+          "model_id": "grok-4.6",
+          "endpoint_url": "https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{REGION}/publishers/xai/models/grok-4.6",
+          "docs_url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/grok",
+          "regions": [
+            "us"
+          ],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+            "note": "Vertex AI 리전 내 처리; 엄격한 ZDR은 Google Cloud 어뷰즈 모니터링 예외 승인 필요(파트너 모델 별도 조건)."
+          }
+        },
+        {
+          "provider": "azure",
+          "model_id": "grok-4.6",
+          "endpoint_url": "https://{RESOURCE_NAME}.services.ai.azure.com/models/chat/completions",
+          "docs_url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure",
+          "regions": [],
+          "global_endpoint": true,
+          "zdr": {
+            "status": "enterprise_only",
+            "policy_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy",
+            "note": "모델 학습 미사용; 엄격한 ZDR은 Azure AI Foundry Modified Abuse Monitoring 승인 필요."
+          }
+        }
       ]
     },
     {
@@ -1093,7 +2554,14 @@
         "text",
         "image",
         "file"
-      ]
+      ],
+      "zdr": {
+        "status": "unknown",
+        "policy_url": "https://docs.grok.com/developers/models",
+        "note": "공개 API 문서에 ZDR 세부 조항 미명시(팀 콘솔 설정 및 엔터프라이즈 DPA 개별 확인 필요)."
+      },
+      "global_endpoint": true,
+      "regions": []
     }
   ],
   "last_updated": "2026-12-27T00:56:15Z"

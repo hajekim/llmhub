@@ -10,7 +10,14 @@ import { isModelRetired } from "./calc.ts";
 
 export type SlimDirectModel = Omit<
   DirectModel,
-  "description" | "input_modalities" | "knowledge_cutoff"
+  | "description"
+  | "input_modalities"
+  | "knowledge_cutoff"
+  | "docs_url"
+  | "zdr"
+  | "regions"
+  | "global_endpoint"
+  | "csp_deployments"
 >;
 
 export interface LoadedCatalog {
@@ -28,7 +35,17 @@ export function loadCatalog(): LoadedCatalog {
 
   const activeDirectModels = prices.models.filter(m => !isModelRetired(m));
   const slimDirectModels: SlimDirectModel[] = activeDirectModels.map(
-    ({ description: _d, input_modalities: _m, knowledge_cutoff: _k, ...rest }) => rest,
+    ({
+      description: _d,
+      input_modalities: _m,
+      knowledge_cutoff: _k,
+      docs_url: _u,
+      zdr: _z,
+      regions: _r,
+      global_endpoint: _g,
+      csp_deployments: _c,
+      ...rest
+    }) => rest,
   );
   const activeOpenModels = open.models.filter(m => !m.deprecated);
 

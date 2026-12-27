@@ -14,6 +14,8 @@ import {
   isTiedForBest,
   rowsToMarkdown,
 } from "../src/lib/calc.ts";
+import fs from "node:fs";
+import { lookupRegion, projectLatLon } from "../src/lib/regions.ts";
 import {
   buildQuickstartSnippets,
   deriveApiModelId,
@@ -247,4 +249,23 @@ test("endpoints helper generates valid SDK snippets, Anthropic hyphenated IDs, a
     resolveModelDocsUrl({ ...claude, id: "claude-opus-5-6" }),
     "https://platform.claude.com/docs/en/models/opus-5-6/overview",
   );
+});
+
+test("region registry resolves every region code in prices.json and projects valid SVG bounds", () => {
+  const raw = JSON.parse(fs.readFileSync(new URL("../prices.json", import.meta.url), "utf-8"));
+  const codes = new Set<string>();
+  for (const m of raw.models) {
+    for (const r of m.regions ?? []) codes.add(r);
+    for (const dep of m.csp_deployments ?? []) {
+      for (const r of dep.regions ?? []) codes.add(r);
+    }
+  }
+  assert.ok(codes.size > 0);
+  for (const code of codes) {
+    const meta = lookupRegion(code);
+    assert.ok(meta, `Missing region metadata for code: ${code}`);
+    const pt = projectLatLon(meta.lat, meta.lon, 800, 380);
+    assert.ok(pt.x >= 0 && pt.x <= 800);
+    assert.ok(pt.y >= 0 && pt.y <= 380);
+  }
 });
