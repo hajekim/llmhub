@@ -11,5 +11,6 @@ const catalog = loadCatalog();
   description="Anthropic, OpenAI, Google, xAI 직접 API 모델 단가표, Cache Read, Long Context 및 포지셔닝 산점도"
   apiLastUpdated={catalog.apiLastUpdated}
 >
+  <h1 class="sr-only">LLM API 전체 가격표</h1>
   <PricingIsland client:load models={catalog.slimDirectModels} />
 </Layout>

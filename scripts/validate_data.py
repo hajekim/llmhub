@@ -5,6 +5,7 @@ prices.json과 open-models.json의 무결성을 검사한다.
 """
 
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 PRICES_FILE = ROOT / "prices.json"
 OPEN_MODELS_FILE = ROOT / "open-models.json"
+VALID_PROVIDERS = {"anthropic", "openai", "google", "xai"}
+VALID_FAMILIES = {"meta", "mistral", "deepseek", "qwen", "gemma", "grok"}
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def validate_all(today_iso: str | None = None) -> list[str]:
@@ -37,6 +41,8 @@ def validate_all(today_iso: str | None = None) -> list[str]:
         if not mid or not name or not m.get("provider"):
             errors.append(f"prices.json: 필수 필드 누락 ({m})")
             continue
+        if m["provider"] not in VALID_PROVIDERS:
+            errors.append(f"prices.json: '{name}' 알 수 없는 provider '{m['provider']}'")
         if mid in seen_ids:
             errors.append(f"prices.json: 중복 ID '{mid}'")
         seen_ids.add(mid)
@@ -59,14 +65,26 @@ def validate_all(today_iso: str | None = None) -> list[str]:
         if lc is not None:
             lc_in = lc.get("input_price_per_mtok")
             lc_out = lc.get("output_price_per_mtok")
+            lc_cache = lc.get("cache_read_price_per_mtok")
             if lc_in is None or lc_out is None or not lc.get("threshold_tokens"):
                 errors.append(f"prices.json: '{name}' long_context 필드 불완전")
+            elif lc_out < lc_in:
+                errors.append(f"prices.json: '{name}' long_context 출력 단가({lc_out}) < 입력 단가({lc_in})")
+            elif lc_cache is not None and (lc_cache < 0 or lc_cache > lc_in):
+                errors.append(f"prices.json: '{name}' long_context cache_read({lc_cache}) 범위 오류")
             elif abs(lc_in - inp) < 1e-9 and abs(lc_out - out) < 1e-9:
                 errors.append(f"prices.json: '{name}' Short/Long 가격이 동일함 (왜곡 의심)")
 
         sd = m.get("shutdown_date")
-        if sd and sd < today_iso and not m.get("deprecated"):
-            errors.append(f"prices.json: '{name}' shutdown_date({sd}) 경과했으나 deprecated=false")
+        if sd:
+            if not DATE_RE.match(sd):
+                errors.append(f"prices.json: '{name}' shutdown_date 형식 오류 ({sd})")
+            elif sd < today_iso and not m.get("deprecated"):
+                errors.append(f"prices.json: '{name}' shutdown_date({sd}) 경과했으나 deprecated=false")
+
+        desc = m.get("description")
+        if isinstance(desc, str) and desc.endswith("..."):
+            errors.append(f"prices.json: '{name}' description이 '...'으로 중간 절단됨")
 
         if m.get("deprecated"):
             deprecated_names.add(name.lower())
@@ -78,6 +96,8 @@ def validate_all(today_iso: str | None = None) -> list[str]:
         if not mid or not name or not m.get("family"):
             errors.append(f"open-models.json: 필수 필드 누락 ({m})")
             continue
+        if m["family"] not in VALID_FAMILIES:
+            errors.append(f"open-models.json: '{name}' 알 수 없는 family '{m['family']}'")
         if mid in seen_open_ids:
             errors.append(f"open-models.json: 중복 ID '{mid}'")
         seen_open_ids.add(mid)

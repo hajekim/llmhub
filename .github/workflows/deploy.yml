@@ -27,7 +27,7 @@ jobs:
       - name: Verify scraper and data schemas
         run: |
           pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
-          pytest scripts/test_scraper.py -v
+          pytest scripts/test_scraper.py scripts/test_open_models.py -v
           python scripts/validate_data.py
 
       - uses: actions/setup-node@v4

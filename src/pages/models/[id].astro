@@ -48,6 +48,10 @@ const apiModelId = deriveApiModelId(model);
 const snippets = buildQuickstartSnippets(model);
 const similarModels = findSimilarPricedModels(model, allActive, 4);
 const matchedOpen = findMatchingOpenModel(model, openModels);
+const openAgeDays = (() => {
+  const d = daysUntil(openLastUpdated);
+  return d !== null ? -d : null;
+})();
 const blended = blended3to1(model.input_price_per_mtok, model.output_price_per_mtok);
 const longCache = model.long_context
   ? getEffectiveCacheReadPrice(model, true)
@@ -241,8 +245,13 @@ const sdDays = daysUntil(model.shutdown_date);
         {matchedOpen && (
           <div class="border-t pt-3">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-muted-foreground text-[11px] font-semibold uppercase">
-                CSP 서버리스 참고 가격 (기준일: {openLastUpdated})
+              <span class="text-muted-foreground inline-flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase">
+                <span>CSP 서버리스 참고 가격 (기준일: {openLastUpdated})</span>
+                {openAgeDays !== null && openAgeDays > 30 && (
+                  <span class="rounded-full border border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] px-1.5 py-0 text-[10px] font-medium normal-case text-[var(--warn)]">
+                    {openAgeDays}일 전
+                  </span>
+                )}
               </span>
               <a href="/open-models/" class="text-accent text-[11px] underline underline-offset-4">
                 Open Models 전체 비교

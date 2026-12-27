@@ -25,10 +25,13 @@ jobs:
         run: pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
 
       - name: Run scraper unit tests
-        run: pytest scripts/test_scraper.py -v
+        run: pytest scripts/test_scraper.py scripts/test_open_models.py -v
 
-      - name: Scrape prices
+      - name: Scrape direct API prices
         run: python scripts/scrape_prices.py --write-summary
+
+      - name: Refresh open-model CSP prices
+        run: python scripts/update_open_models.py --write-summary
 
       - name: Validate data schema
         run: python scripts/validate_data.py
@@ -47,8 +50,12 @@ jobs:
       - name: Summarize changes
         run: |
           if [ -f price_changes.txt ]; then
-            echo "### 가격 변동 내역" >> $GITHUB_STEP_SUMMARY
+            echo "### 직접 API 가격 변동 내역" >> $GITHUB_STEP_SUMMARY
             cat price_changes.txt >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ -f open_model_changes.txt ]; then
+            echo "### 오픈 모델(CSP) 가격 변동 내역" >> $GITHUB_STEP_SUMMARY
+            cat open_model_changes.txt >> $GITHUB_STEP_SUMMARY
           fi
 
       - name: Open Pull Request
@@ -57,7 +64,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add prices.json HISTORY.md
+          git add prices.json open-models.json HISTORY.md
           if git diff --cached --quiet; then
             echo "변경 없음"
             exit 0
@@ -65,11 +72,12 @@ jobs:
           BRANCH="chore/prices-$(date -u '+%Y-%m-%d')"
           git checkout -B "$BRANCH"
           CHANGES="$(cat price_changes.txt 2>/dev/null || echo '변동 없음')"
-          git commit -m "$(printf 'chore: 월간 가격 수집 %s\n\n%s\n\nTEST=pytest + validate_data.py + npm test + npm run build' \
-            "$(date -u '+%Y-%m-%d')" "$CHANGES")"
+          OPEN_CHANGES="$(cat open_model_changes.txt 2>/dev/null || echo '변동 없음')"
+          git commit -m "$(printf 'chore: 월간 가격 수집 %s\n\n[직접 API]\n%s\n\n[오픈 모델 CSP]\n%s\n\nTEST=pytest + validate_data.py + npm test + npm run build' \
+            "$(date -u '+%Y-%m-%d')" "$CHANGES" "$OPEN_CHANGES")"
           git push -f origin "$BRANCH"
           EXISTING_PR="$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
-          PR_BODY="$(printf '### 가격 변동 내역\n\n```\n%s\n```\n\n- `pytest scripts/test_scraper.py`: 통과\n- `python scripts/validate_data.py`: 통과\n- `npm test && npm run build`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES")"
+          PR_BODY="$(printf '### 직접 API 가격 변동 내역\n\n```\n%s\n```\n\n### 오픈 모델(CSP) 가격 변동 내역\n\n```\n%s\n```\n\n- `pytest scripts/test_scraper.py scripts/test_open_models.py`: 통과\n- `python scripts/validate_data.py`: 통과\n- `npm test && npm run build`: 통과\n- 이상치 검사 통과 후 자동 생성된 PR입니다. 리뷰 후 머지하세요.' "$CHANGES" "$OPEN_CHANGES")"
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --body "$PR_BODY"
           else
@@ -82,4 +90,4 @@ jobs:
 
       - name: Cleanup temp file
         if: always()
-        run: rm -f price_changes.txt
+        run: rm -f price_changes.txt open_model_changes.txt
