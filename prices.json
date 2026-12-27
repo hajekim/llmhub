@@ -390,8 +390,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-4-6/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -483,7 +483,7 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-4-6-v1/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
-            "australia-southeast1",
+            "ap-southeast-2",
             "eu",
             "us"
           ],
@@ -557,8 +557,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-4-7/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1142,8 +1142,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-haiku-5-5/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1410,8 +1410,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-fable-5/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1525,8 +1525,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-5-5/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1599,8 +1599,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-5/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1672,8 +1672,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-opus-4-8/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1745,8 +1745,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-5-5/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],
@@ -1819,8 +1819,8 @@
           "endpoint_url": "https://bedrock-runtime.{REGION}.amazonaws.com/model/anthropic.claude-sonnet-5/converse",
           "docs_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-claude.html",
           "regions": [
+            "ap-southeast-2",
             "apac",
-            "australia-southeast1",
             "eu",
             "us"
           ],

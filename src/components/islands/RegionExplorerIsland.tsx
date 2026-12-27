@@ -143,7 +143,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
           if (!group.labels.includes(meta.label)) group.labels.push(meta.label);
           if (meta.isMultiRegion) group.isMultiRegion = true;
           if (!group.providers.includes(cloud)) group.providers.push(cloud);
-          if (!group.entries.some(e => e.modelId === m.id && e.channelProvider === cloud && e.regionCode === meta.code)) {
+          if (!group.entries.some(e => e.modelId === m.id && e.channelProvider === cloud)) {
             group.entries.push({
               modelId: m.id,
               modelName: m.name,
@@ -245,7 +245,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         <section class="bg-surface space-y-3 rounded-md border p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              Region Distribution ({pins.length} points)
+              Region Distribution ({pins.length} {pins.length === 1 ? "point" : "points"})
             </h2>
           </div>
 
@@ -281,7 +281,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
                   pin.providers.length === 1
                     ? `var(--dot-${pin.providers[0]})`
                     : "var(--ranger-green-brand)";
-                const label = `${pin.codes.join(" / ")} (${pin.labels.join(" · ")}) — ${modelCount} models`;
+                const label = `${pin.codes.join(" / ")} (${pin.labels.join(" · ")}) — ${modelCount} ${modelCount === 1 ? "model" : "models"}`;
 
                 return (
                   <g key={pin.key}>
@@ -365,7 +365,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
                   <h2 class="font-mono text-sm font-semibold">
                     {activePin.codes.join(" / ")}
                   </h2>
-                  <span class="tan-badge">{uniqueModelCountInActivePin} models</span>
+                  <span class="tan-badge">{uniqueModelCountInActivePin} {uniqueModelCountInActivePin === 1 ? "model" : "models"}</span>
                 </div>
                 <p class="text-muted-foreground mt-0.5 text-xs">
                   {activePin.labels.join(" · ")} · {activePin.area}

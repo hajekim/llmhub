@@ -19,9 +19,9 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
     pricingUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
     endpointUrl: "https://api.anthropic.com/v1/messages",
     authHeader: "x-api-key: $ANTHROPIC_API_KEY",
-    regionTier: "Direct Global (also on AWS Bedrock / GCP Vertex AI)",
-    regionDocsUrl: "https://docs.aws.amazon.com/bedrock/latest/userguide/models-regions.html",
-    regionDocsLabel: "AWS Bedrock Regions",
+    regionTier: "Direct Global endpoint",
+    regionDocsUrl: "https://platform.claude.com/docs/en/models/overview",
+    regionDocsLabel: "Anthropic Docs",
   },
   openai: {
     label: "OpenAI",
@@ -29,9 +29,9 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
     pricingUrl: "https://developers.openai.com/api/docs/pricing",
     endpointUrl: "https://api.openai.com/v1/responses",
     authHeader: "Authorization: Bearer $OPENAI_API_KEY",
-    regionTier: "Direct Global (also on Azure AI Foundry)",
-    regionDocsUrl: "https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/concepts/models",
-    regionDocsLabel: "Azure AI Foundry Models",
+    regionTier: "Direct Global endpoint",
+    regionDocsUrl: "https://developers.openai.com/api/docs/models",
+    regionDocsLabel: "OpenAI Docs",
   },
   google: {
     label: "Google",
@@ -47,12 +47,12 @@ export const PROVIDER_META: Record<DirectProvider, ProviderMeta> = {
   xai: {
     label: "xAI",
     docsUrl: "https://docs.grok.com/developers/models",
-    pricingUrl: "https://docs.x.ai/developers/models",
+    pricingUrl: "https://docs.grok.com/developers/models",
     endpointUrl: "https://api.x.ai/v1/chat/completions",
     authHeader: "Authorization: Bearer $XAI_API_KEY",
-    regionTier: "Direct Global (select models on GCP Vertex / Azure Foundry)",
-    regionDocsUrl: "https://docs.x.ai/developers/models",
-    regionDocsLabel: "xAI Model Docs",
+    regionTier: "Direct Global endpoint",
+    regionDocsUrl: "https://docs.grok.com/developers/models",
+    regionDocsLabel: "xAI Docs",
   },
 };
 
@@ -71,7 +71,7 @@ export const CSP_REGION_DOCS = {
   },
   azure: {
     label: "Azure AI Foundry",
-    pricingUrl: "https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/deepseek/#pricing",
+    pricingUrl: "https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/",
     regionUrl: "https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/concepts/models",
     defaultRegion: "Global Standard",
   },

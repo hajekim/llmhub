@@ -102,11 +102,11 @@ const channelTabs: ChannelTab[] = [
     dotProvider: model.provider,
     modelId: apiModelId,
     openrouterId: model.openrouter_id,
-    endpointUrl: meta.endpointUrl,
+    endpointUrl: meta.endpointUrl.replace("{MODEL_ID}", apiModelId),
     zdr: model.zdr,
     regionSummary:
       (model.regions?.length ?? 0) > 0
-        ? `${model.global_endpoint ? "Global · " : ""}${model.regions!.length} regions`
+        ? `${model.global_endpoint ? "Global · " : ""}${model.regions!.length} ${model.regions!.length === 1 ? "region" : "regions"}`
         : meta.regionTier,
     docsUrl: meta.regionDocsUrl,
     docsLabel: meta.regionDocsLabel,
@@ -116,7 +116,7 @@ const channelTabs: ChannelTab[] = [
     const regionParts: string[] = [];
     if (dep.global_endpoint) regionParts.push("Global");
     if (dep.regions.length > 0) {
-      regionParts.push(`${dep.regions.length} regions (${dep.regions.slice(0, 4).join(", ")}${dep.regions.length > 4 ? ", ..." : ""})`);
+      regionParts.push(`${dep.regions.length} ${dep.regions.length === 1 ? "region" : "regions"} (${dep.regions.slice(0, 4).join(", ")}${dep.regions.length > 4 ? ", ..." : ""})`);
     }
     return {
       key: dep.provider,

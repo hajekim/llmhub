@@ -284,7 +284,7 @@ def _strip_csp_key(csp: str, key: str) -> tuple[str, str | None, bool]:
             ("us.", "us"),
             ("eu.", "eu"),
             ("apac.", "apac"),
-            ("au.", "australia-southeast1"),
+            ("au.", "ap-southeast-2"),
         ):
             if kl.startswith(prefix):
                 if prefix == "global.":

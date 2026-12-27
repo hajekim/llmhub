@@ -96,7 +96,7 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
         </span>
       )}
       <span class="text-muted-foreground font-mono">
-        {chipList.length > 0 ? `${chipList.length} regions` : "Global endpoint only"}
+        {chipList.length > 0 ? `${chipList.length} ${chipList.length === 1 ? "region" : "regions"}` : "Global endpoint only"}
       </span>
     </div>
 
@@ -106,7 +106,7 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
           type="button"
           data-map-filter="all"
           aria-pressed="true"
-          class="map-filter-btn border-[var(--badge-border)] bg-background text-foreground rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+          class="map-filter-btn border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)] rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
         >
           All
         </button>
@@ -187,14 +187,14 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
       })}
     </svg>
 
-    <div
-      data-map-readout
-      role="status"
-      aria-live="polite"
-      class="text-muted-foreground mt-1.5 min-h-[1.25rem] truncate px-1 font-mono text-[11px]"
-    >
-      {pins.length === 0 ? "Global endpoint only" : ""}
-    </div>
+    {pins.length > 0 && (
+      <div
+        data-map-readout
+        role="status"
+        aria-live="polite"
+        class="text-muted-foreground mt-1.5 min-h-[1.25rem] truncate px-1 font-mono text-[11px]"
+      />
+    )}
   </div>
 
   {chipList.length > 0 && (
@@ -248,10 +248,12 @@ const lonLines = [-120, -60, 0, 60, 120].map(lon => projectMapPoint(0, lon, W, H
             b.setAttribute("aria-pressed", String(active));
             b.classList.toggle("border-[var(--badge-border)]", active);
             b.classList.toggle("border-border", !active);
-            b.classList.toggle("bg-background", active);
-            b.classList.toggle("text-foreground", active);
+            b.classList.toggle("bg-[var(--tan-499-surface)]", active);
+            b.classList.toggle("text-[var(--badge-text)]", active);
+            b.classList.toggle("font-semibold", active);
             b.classList.toggle("bg-muted/50", !active);
             b.classList.toggle("text-muted-foreground", !active);
+            b.classList.toggle("font-medium", !active);
           });
           pins.forEach(el => {
             const provs = (el.getAttribute("data-pin-providers") || "").split(",");

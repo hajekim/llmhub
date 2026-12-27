@@ -8,12 +8,14 @@ interface Props {
   title: string;
   description?: string;
   apiLastUpdated: string;
+  noindex?: boolean;
 }
 
 const {
   title,
   description = "LLM API cost calculator, pricing table, Open Models CSP comparison, model cards, and region map — llm.haje.dev",
   apiLastUpdated,
+  noindex = false,
 } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -31,7 +33,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonicalURL} />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonicalURL} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalURL} />}
     <meta name="theme-color" content="#f7f5ef" />
     <Font cssVariable="--font-google-sans-code" preload />
     <script is:inline>

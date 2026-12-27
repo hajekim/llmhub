@@ -55,6 +55,7 @@ def test_discover_csp_deployments_cleans_gcp_xai_aws_mantle_and_azure_claude():
     mock_litellm = {
         "anthropic.claude-sonnet-4-6": {"litellm_provider": "bedrock_converse"},
         "global.anthropic.claude-sonnet-4-6": {"litellm_provider": "bedrock_converse"},
+        "au.anthropic.claude-sonnet-4-6": {"litellm_provider": "bedrock_converse"},
         "bedrock/ap-northeast-2/anthropic.claude-sonnet-4-6": {"litellm_provider": "bedrock"},
         "vertex_ai/claude-sonnet-4-6": {"litellm_provider": "vertex_ai-anthropic_models"},
         "azure_ai/claude-sonnet-4-6": {"litellm_provider": "azure_ai"},
@@ -79,6 +80,8 @@ def test_discover_csp_deployments_cleans_gcp_xai_aws_mantle_and_azure_claude():
     c_deps = {d["provider"]: d for d in ed.discover_csp_deployments(claude, mock_litellm, google_locs)}
     assert set(c_deps.keys()) == {"aws", "gcp", "azure"}
     assert c_deps["aws"]["model_id"] == "anthropic.claude-sonnet-4-6"
+    assert "ap-southeast-2" in c_deps["aws"]["regions"]
+    assert "australia-southeast1" not in c_deps["aws"]["regions"]
     assert c_deps["azure"]["endpoint_url"] == "https://{RESOURCE_NAME}.services.ai.azure.com/anthropic/v1/messages"
     assert "platform.claude.com" in c_deps["azure"]["zdr"]["policy_url"]
 
