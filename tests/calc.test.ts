@@ -241,6 +241,10 @@ test("endpoints helper generates valid SDK snippets, Anthropic hyphenated IDs, a
   );
   assert.equal(
     resolveModelDocsUrl(claude),
-    "https://platform.claude.com/docs/en/models/overview",
+    "https://platform.claude.com/docs/en/models/sonnet-4-6/overview",
+  );
+  assert.equal(
+    resolveModelDocsUrl({ ...claude, id: "claude-opus-5-6" }),
+    "https://platform.claude.com/docs/en/models/opus-5-6/overview",
   );
 });

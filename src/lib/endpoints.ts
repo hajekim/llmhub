@@ -104,6 +104,11 @@ export function resolveModelDocsUrl(model: DirectModel): string {
     return `https://docs.grok.com/developers/models/${slug}`;
   }
 
+  if (model.provider === "anthropic" && model.id.startsWith("claude-")) {
+    const slug = model.id.slice("claude-".length);
+    return `https://platform.claude.com/docs/en/models/${slug}/overview`;
+  }
+
   return fallback;
 }
 
