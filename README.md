@@ -21,18 +21,19 @@ LLMHub is a static website for comparing LLM API pricing, Zero Data Retention (Z
 
 ### 3. Open Models (`/open-models/`)
 - Compares serverless on-demand pricing across AWS Bedrock, GCP Model Garden, and Azure AI Foundry for 34 active open models (35 catalog entries across Meta, Mistral, DeepSeek, Qwen, Gemma, and Grok).
+- Links every model row directly to its unified `/models/[id]/` card for license, architecture, endpoints, ZDR policies, and region details.
 - Highlights the lowest-cost CSP by Blended (3:1), Input, or Output rate and shows percentage savings.
 - Displays the open-model dataset timestamp separately and warns when data is older than 30 days.
 
 ### 4. Region Map (`/regions/`)
-- Maps supported cloud regions and ZDR availability across all active models on one world map.
+- Maps supported cloud regions and ZDR availability across all 74 active Direct and Open models on one world map.
 - Renders single regions as city pins, multi-regions (`us`, `eu`, `apac`) as merged country or continent polygons, and `global` as a full-world landmass highlight.
-- Filters by search query, cloud provider (`AWS`, `GCP`, `Azure`), and ZDR status (`All`, `ZDR`), and shows matching models in the right sidebar.
+- Filters by search query, catalog type (`All`, `Direct`, `Open`), cloud provider (`AWS`, `GCP`, `Azure`), and ZDR status (`All`, `ZDR`), and shows matching models in the right sidebar.
 
 ### 5. Model Cards (`/models/[id]/`)
-- Builds one static detail page for each active direct-API model.
-- Shows model summary, context window, modalities, knowledge cutoff, Short and Long pricing, copyable API Model IDs, endpoints, and Python SDK / `curl` quickstart snippets.
-- Separates Direct API and extra CSP deployments (AWS Bedrock, GCP Model Garden, Azure AI Foundry) into tabs with ZDR policy links, official docs, a per-model region map, and similar-priced alternatives.
+- Builds 74 static detail pages covering all 44 active direct-API models and 30 pure open/CSP-only models.
+- Shows model summary, context window, modalities, license and architecture (for open models) or knowledge cutoff and Short/Long pricing (for direct models), copyable model IDs, endpoints, and tailored Python SDK / `curl` quickstart snippets.
+- Separates Direct API and multi-cloud deployments (AWS Bedrock, GCP Model Garden, Azure AI Foundry) into tabs with ZDR policy links, official docs, a per-model region map, and cross-catalog similar-priced alternatives.
 
 ---
 
@@ -46,7 +47,7 @@ flowchart LR
   P --> D["JSON Data Layer (prices.json, open-models.json)"]
   D --> Z["Zod Schema Validation + Astro 7 Build"]
   M["world-atlas 110m TopoJSON"] --> Z
-  Z --> B["Static dist/ (49 HTML pages + Preact Islands)"]
+  Z --> B["Static dist/ (79 HTML pages + Preact Islands)"]
   B --> G["GitHub Pages (llm.haje.dev)"]
 ```
 
@@ -84,14 +85,14 @@ Data updates follow a deterministic five-stage Python pipeline. Each script writ
 | 1 | `scripts/scrape_prices.py` | Scrapes official HTML pricing tables for Anthropic, OpenAI, and Google, fetches xAI (Grok) pricing from OpenRouter, enriches metadata (`openrouter_id`, context window, descriptions, modalities, knowledge cutoff) from OpenRouter, guards against `>80%` price swings (`--allow-anomalies` to override), merges into `prices.json`, prepends to `HISTORY.md`, and writes `price_changes.txt` |
 | 2 | `scripts/lifecycle.py` | Called by `scrape_prices.py`. Tracks official deprecation and shutdown dates from Google `model-versions`, OpenAI `deprecations`, and Anthropic `model-deprecations`. Marks expired models `deprecated: true` and flags unscraped active models with `[REVIEW]` |
 | 3 | `scripts/enrich_deployments.py` | Parses Google Cloud `locations` HTML tables for Vertex AI regions, queries LiteLLM for AWS Bedrock, GCP Vertex AI, and Azure AI Foundry deployments, maps AWS `au.*` profiles to `ap-southeast-2`, and attaches verified ZDR policies and CSP docs URLs |
-| 4 | `scripts/update_open_models.py` | Updates `open-models.json` from LiteLLM using an explicit per-model key registry. Holds anomalous price swings above `5.0x` (`--force` to override) and preserves existing `sources` and notes |
+| 4 | `scripts/update_open_models.py` | Updates `open-models.json` from LiteLLM using an explicit per-model key registry, attaches curated license, architecture, modality, and docs metadata, enriches per-CSP model IDs, endpoints, regions, and ZDR policies, holds anomalous price swings above `5.0x` (`--force` to override), and preserves existing `sources` and notes |
 | 5 | `scripts/validate_data.py` | Enforces required keys, numeric bounds, and pricing invariants (`output >= input`, `cache_read <= input`, valid `long_context`, valid `zdr` and `csp_deployments`) before build |
 
 ### Data Integrity Rules
 - **Anomaly Guards:** `scrape_prices.py` aborts on empty provider results, `output < input`, or `>80%` price swings unless `--allow-anomalies` is set. `update_open_models.py` holds price swings above `5.0x` and keeps the previous price unless `--force` is set.
 - **Fail-Safe Degradation:** Network errors in `lifecycle.py` or `enrich_deployments.py` log a warning and keep previously verified regions, shutdown dates, and CSP deployments intact.
 - **No Silent Deprecation Drops:** Active models missing from scraped vendor tables are not auto-deleted. They appear under `[REVIEW]` in the PR body for manual review.
-- **Region Registry Guard:** `tests/calc.test.ts` checks that every region code in `prices.json` resolves in `src/lib/regions.ts` (`REGION_CATALOG`). If a cloud provider adds a new unmapped region code, CI fails fast so coordinates can be added before release.
+- **Region Registry Guard:** `tests/calc.test.ts` checks that every region code in `prices.json` and `open-models.json` resolves in `src/lib/regions.ts` (`REGION_CATALOG`). If a cloud provider adds a new unmapped region code, CI fails fast so coordinates can be added before release.
 - **Dual Validation:** Data passes both `scripts/validate_data.py` (Python) and `src/schemas/pricing.ts` (TypeScript Zod during `npm run build`).
 
 ### Upstream Sources

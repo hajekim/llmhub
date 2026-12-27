@@ -12,6 +12,7 @@ import {
   getEffectiveCacheReadPrice,
   isModelRetired,
   isTiedForBest,
+  normalizeOpenModelsForCalc,
   rowsToMarkdown,
 } from "../src/lib/calc.ts";
 import fs from "node:fs";
@@ -280,5 +281,54 @@ test("region registry resolves every region code in prices.json and projects val
   for (let i = 1; i < lineSteps.length; i++) {
     const y = Number(lineSteps[i][2]);
     assert.ok(y >= 0 && y <= WORLD_MAP_BOUNDS.height);
+  }
+});
+
+test("open-models.json region codes resolve in REGION_CATALOG with zero cross-CSP leaks and detailSlug set", () => {
+  const rawOpen = JSON.parse(fs.readFileSync(new URL("../open-models.json", import.meta.url), "utf-8"));
+  const openCodes = new Set<string>();
+
+  for (const m of rawOpen.models) {
+    if (m.deprecated) continue;
+    assert.ok(m.license, `Missing license for ${m.id}`);
+    assert.ok(m.architecture, `Missing architecture for ${m.id}`);
+    assert.ok(Array.isArray(m.modalities) && m.modalities.length > 0, `Missing modalities for ${m.id}`);
+    assert.ok(m.max_context_tokens > 0, `Missing max_context_tokens for ${m.id}`);
+    assert.ok(m.docs_url?.startsWith("https://"), `Invalid docs_url for ${m.id}`);
+
+    for (const csp of ["aws", "gcp", "azure"] as const) {
+      const entry = m[csp];
+      if (!entry) continue;
+      assert.ok(entry.zdr?.status, `Missing zdr for ${m.id} (${csp})`);
+      assert.ok(entry.docs_url?.startsWith("https://"), `Missing CSP docs_url for ${m.id} (${csp})`);
+      for (const code of entry.regions ?? []) {
+        openCodes.add(code);
+        if (csp === "aws") {
+          assert.ok(
+            !code.startsWith("europe-") &&
+              !code.startsWith("asia-") &&
+              !code.startsWith("us-central") &&
+              !code.startsWith("us-east5"),
+            `Cross-CSP GCP region leak under AWS for ${m.id}: ${code}`,
+          );
+        }
+      }
+    }
+  }
+
+  assert.ok(openCodes.size > 0);
+  for (const code of openCodes) {
+    const meta = lookupRegion(code);
+    assert.ok(meta, `Missing REGION_CATALOG entry for open-models.json region: ${code}`);
+    const mapPt = projectMapPoint(meta.lat, meta.lon);
+    assert.ok(mapPt.x >= 0 && mapPt.x <= WORLD_MAP_BOUNDS.width);
+    assert.ok(mapPt.y >= 0 && mapPt.y <= WORLD_MAP_BOUNDS.height);
+  }
+
+  const normalized = normalizeOpenModelsForCalc(rawOpen.models);
+  assert.ok(normalized.length > 0);
+  for (const cm of normalized) {
+    assert.ok(cm.detailSlug && cm.detailSlug.length > 0, `Missing detailSlug for ${cm.id}`);
+    assert.ok((cm.max_context_tokens ?? 0) > 0, `Missing max_context_tokens for ${cm.id}`);
   }
 });

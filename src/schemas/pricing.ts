@@ -84,6 +84,18 @@ export const CspPriceSchema = z
     input: z.number().nonnegative(),
     output: z.number().nonnegative(),
     note: z.string().optional(),
+    model_id: z.string().min(1).optional(),
+    endpoint_url: z
+      .string()
+      .min(1)
+      .refine(u => u.startsWith("https://"), {
+        message: "endpoint_url must start with https://",
+      })
+      .optional(),
+    docs_url: HttpsUrlSchema.optional(),
+    global_endpoint: z.boolean().optional(),
+    regions: z.array(z.string().min(1)).optional(),
+    zdr: ZdrInfoSchema.optional(),
   })
   .refine(c => c.output >= c.input, {
     message: "CSP output price must be >= input price",
@@ -94,6 +106,12 @@ export const OpenModelSchema = z.object({
   name: z.string().min(1),
   family: z.enum(["meta", "mistral", "deepseek", "qwen", "gemma", "grok"]),
   deprecated: z.boolean().optional(),
+  license: z.string().min(1).optional(),
+  architecture: z.string().min(1).optional(),
+  modalities: z.array(z.string().min(1)).optional(),
+  max_context_tokens: z.number().int().positive().optional(),
+  description: z.string().min(1).optional(),
+  docs_url: HttpsUrlSchema.optional(),
   aws: CspPriceSchema.nullable(),
   gcp: CspPriceSchema.nullable(),
   azure: CspPriceSchema.nullable(),

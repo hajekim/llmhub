@@ -1,9 +1,20 @@
 ---
+interface Props {
+  activeNav?: "pricing" | "open-models";
+}
+
+const { activeNav } = Astro.props;
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const isActive = (href: string) => {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
 };
+const pricingActive = activeNav
+  ? activeNav === "pricing"
+  : isActive("/pricing") || isActive("/models");
+const openModelsActive = activeNav
+  ? activeNav === "open-models"
+  : isActive("/open-models");
 ---
 
 <header class="app-layout">
@@ -22,15 +33,15 @@ const isActive = (href: string) => {
       </a>
       <a
         href="/pricing/"
-        aria-current={isActive("/pricing") || isActive("/models") ? "page" : undefined}
-        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": isActive("/pricing") || isActive("/models") }]}
+        aria-current={pricingActive ? "page" : undefined}
+        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": pricingActive }]}
       >
         API Pricing
       </a>
       <a
         href="/open-models/"
-        aria-current={isActive("/open-models") ? "page" : undefined}
-        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": isActive("/open-models") }]}
+        aria-current={openModelsActive ? "page" : undefined}
+        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": openModelsActive }]}
       >
         Open Models
       </a>

@@ -4,15 +4,17 @@ import RegionExplorerIsland, {
   type RegionExplorerModel,
 } from "../components/islands/RegionExplorerIsland.tsx";
 import { loadCatalog } from "../lib/data.ts";
+import { getOpenModelCspOptions } from "../lib/endpoints.ts";
 import { getMultiRegionPaths, getWorldLandPath } from "../lib/world-map.ts";
 
 const catalog = loadCatalog();
 const landPath = getWorldLandPath();
 const multiRegionPaths = getMultiRegionPaths();
 
-const explorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m => ({
+const directExplorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m => ({
   id: m.id,
   name: m.name,
+  kind: "direct",
   provider: m.provider,
   inputPrice: m.input_price_per_mtok,
   outputPrice: m.output_price_per_mtok,
@@ -32,6 +34,35 @@ const explorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m =
     })),
   ],
 }));
+
+const openExplorerModels: RegionExplorerModel[] = catalog.pureOpenModels
+  .map(m => {
+    const csps = getOpenModelCspOptions(m);
+    const primary = csps[0];
+    if (!primary) return null;
+    return {
+      id: m.id,
+      name: m.name,
+      kind: "open" as const,
+      provider: primary.csp,
+      family: m.family,
+      inputPrice: primary.entry.input,
+      outputPrice: primary.entry.output,
+      zdrStatus: primary.entry.zdr?.status ?? "unknown",
+      channels: csps.map(c => ({
+        provider: c.csp,
+        globalEndpoint: c.entry.global_endpoint ?? false,
+        regions: c.entry.regions ?? [],
+        zdrStatus: c.entry.zdr?.status ?? "unknown",
+      })),
+    };
+  })
+  .filter((m): m is NonNullable<typeof m> => m !== null);
+
+const explorerModels: RegionExplorerModel[] = [
+  ...directExplorerModels,
+  ...openExplorerModels,
+];
 ---
 
 <Layout

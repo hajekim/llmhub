@@ -1,6 +1,6 @@
 # LLMHub Engineering Backlog
 
-- **Completed Epics**: E1-E3, E5-E7 (see bottom summary).
+- **Completed Epics**: E1-E3, E5-E8 (see bottom summary).
 
 ---
 
@@ -44,3 +44,4 @@
 - **E5 (`4a38203`)**: Per-model ZDR policy status and official links, verified supported regions (`src/lib/regions.ts`, `scripts/enrich_deployments.py`), and zero-CDN inline SVG world map (`src/components/charts/RegionMap.astro`).
 - **E6 (`4a38203`)**: Multi-CSP deployment discovery (AWS Bedrock, GCP Vertex AI, Azure AI Foundry) with CSP model IDs, endpoints, ZDR policies, regions, and official CSP model docs on `/models/[id]/`.
 - **E7 (local, verified)**: Build-time Natural Earth 110m world map (`src/lib/world-map.ts`), decluttered 3-zone Model Card layout with unified Deployment Channel tabs, and top-level `/regions/` Global Region Explorer (`src/pages/regions.astro`, `src/components/islands/RegionExplorerIsland.tsx`).
+- **E8 (local, verified)**: Enriched `open-models.json` metadata (license, architecture, modalities, per-CSP model IDs, endpoints, regions, and ZDR), unified static `/models/[id]/` cards for all 74 active models (44 Direct API and 30 pure Open/CSP-only models, 79 static pages total), clickable links from `/open-models/` and `/`, cross-catalog similar-priced models, and `All | Direct | Open` filtering on `/regions/`.

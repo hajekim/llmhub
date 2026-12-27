@@ -9,6 +9,7 @@ interface Props {
   description?: string;
   apiLastUpdated: string;
   noindex?: boolean;
+  activeNav?: "pricing" | "open-models";
 }
 
 const {
@@ -16,6 +17,7 @@ const {
   description = "LLM API cost calculator, pricing table, Open Models CSP comparison, model cards, and region map — llm.haje.dev",
   apiLastUpdated,
   noindex = false,
+  activeNav,
 } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -65,7 +67,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     >
       Skip to main content
     </a>
-    <Header />
+    <Header activeNav={activeNav} />
     <main id="main-content" class="app-layout flex-1 py-6">
       <slot />
     </main>

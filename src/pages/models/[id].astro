@@ -6,6 +6,7 @@ import {
   blended3to1,
   CSP_PROVIDERS,
   daysUntil,
+  FAMILY_LABELS,
   fmtContextWindow,
   fmtPrice,
   getEffectiveCacheReadPrice,
@@ -13,55 +14,71 @@ import {
   type AnyProvider,
 } from "../../lib/calc.ts";
 import {
+  buildOpenQuickstartSnippets,
   buildQuickstartSnippets,
   CSP_REGION_DOCS,
   deriveApiModelId,
   findMatchingOpenModel,
-  findSimilarPricedModels,
+  findSimilarCatalogModels,
+  getOpenModelCspOptions,
   PROVIDER_META,
   resolveModelDocsUrl,
 } from "../../lib/endpoints.ts";
-import type { DirectModel, ZdrInfo } from "../../schemas/pricing.ts";
+import type { DirectModel, OpenModel, ZdrInfo } from "../../schemas/pricing.ts";
 
 export function getStaticPaths() {
   const catalog = loadCatalog();
-  return catalog.activeDirectModels.map(model => ({
+  const directPaths = catalog.activeDirectModels.map(model => ({
     params: { id: model.id },
     props: {
+      kind: "direct" as const,
       model,
       apiLastUpdated: catalog.apiLastUpdated,
       openLastUpdated: catalog.openLastUpdated,
-      allActive: catalog.activeDirectModels,
-      openModels: catalog.activeOpenModels,
+      allActiveDirect: catalog.activeDirectModels,
+      allActiveOpen: catalog.activeOpenModels,
+      pureOpenModels: catalog.pureOpenModels,
     },
   }));
+
+  const openPaths = catalog.pureOpenModels.map(model => ({
+    params: { id: model.id },
+    props: {
+      kind: "open" as const,
+      model,
+      apiLastUpdated: catalog.apiLastUpdated,
+      openLastUpdated: catalog.openLastUpdated,
+      allActiveDirect: catalog.activeDirectModels,
+      allActiveOpen: catalog.activeOpenModels,
+      pureOpenModels: catalog.pureOpenModels,
+    },
+  }));
+
+  return [...directPaths, ...openPaths];
 }
 
-interface Props {
-  model: DirectModel;
-  apiLastUpdated: string;
-  openLastUpdated: string;
-  allActive: DirectModel[];
-  openModels: ReturnType<typeof loadCatalog>["activeOpenModels"];
-}
+type Props =
+  | {
+      kind: "direct";
+      model: DirectModel;
+      apiLastUpdated: string;
+      openLastUpdated: string;
+      allActiveDirect: DirectModel[];
+      allActiveOpen: OpenModel[];
+      pureOpenModels: OpenModel[];
+    }
+  | {
+      kind: "open";
+      model: OpenModel;
+      apiLastUpdated: string;
+      openLastUpdated: string;
+      allActiveDirect: DirectModel[];
+      allActiveOpen: OpenModel[];
+      pureOpenModels: OpenModel[];
+    };
 
-const { model, apiLastUpdated, openLastUpdated, allActive, openModels } = Astro.props;
-const meta = PROVIDER_META[model.provider];
-const docsUrl = resolveModelDocsUrl(model);
-const apiModelId = deriveApiModelId(model);
-const snippets = buildQuickstartSnippets(model);
-const similarModels = findSimilarPricedModels(model, allActive, 4);
-const matchedOpen = findMatchingOpenModel(model, openModels);
-const openAgeDays = (() => {
-  const d = daysUntil(openLastUpdated);
-  return d !== null ? -d : null;
-})();
-const blended = blended3to1(model.input_price_per_mtok, model.output_price_per_mtok);
-const longCache = model.long_context
-  ? getEffectiveCacheReadPrice(model, true)
-  : null;
-const sdDays = daysUntil(model.shutdown_date);
-const cspDeployments = model.csp_deployments ?? [];
+const props = Astro.props;
+const { apiLastUpdated, openLastUpdated, allActiveDirect, allActiveOpen, pureOpenModels } = props;
 
 const ZDR_META: Record<ZdrInfo["status"], { label: string; cls: string }> = {
   supported: {
@@ -86,197 +103,369 @@ interface ChannelTab {
   key: string;
   label: string;
   dotProvider: AnyProvider;
-  modelId: string;
+  modelId?: string;
   openrouterId?: string;
-  endpointUrl: string;
+  endpointUrl?: string;
+  priceRate?: string;
+  priceNote?: string;
   zdr?: ZdrInfo;
   regionSummary: string;
   docsUrl: string;
   docsLabel: string;
 }
 
-const channelTabs: ChannelTab[] = [
-  {
-    key: "direct",
-    label: `Direct (${meta.label})`,
-    dotProvider: model.provider,
-    modelId: apiModelId,
-    openrouterId: model.openrouter_id,
-    endpointUrl: meta.endpointUrl.replace("{MODEL_ID}", apiModelId),
-    zdr: model.zdr,
-    regionSummary:
-      (model.regions?.length ?? 0) > 0
-        ? `${model.global_endpoint ? "Global · " : ""}${model.regions!.length} ${model.regions!.length === 1 ? "region" : "regions"}`
-        : meta.regionTier,
-    docsUrl: meta.regionDocsUrl,
-    docsLabel: meta.regionDocsLabel,
-  },
-  ...cspDeployments.map(dep => {
-    const cspLabel = CSP_REGION_DOCS[dep.provider].label;
-    const regionParts: string[] = [];
-    if (dep.global_endpoint) regionParts.push("Global");
-    if (dep.regions.length > 0) {
-      regionParts.push(`${dep.regions.length} ${dep.regions.length === 1 ? "region" : "regions"} (${dep.regions.slice(0, 4).join(", ")}${dep.regions.length > 4 ? ", ..." : ""})`);
-    }
-    return {
-      key: dep.provider,
-      label: cspLabel,
-      dotProvider: dep.provider,
-      modelId: dep.model_id,
-      endpointUrl: dep.endpoint_url,
-      zdr: dep.zdr,
-      regionSummary: regionParts.length > 0 ? regionParts.join(" · ") : "See official region table",
-      docsUrl: dep.docs_url,
-      docsLabel: `${cspLabel} Docs`,
-    };
-  }),
-];
+const formatRegions = (globalEndpoint: boolean, regions: string[]) => {
+  const parts: string[] = [];
+  if (globalEndpoint) parts.push("Global");
+  if (regions.length > 0) {
+    parts.push(
+      `${regions.length} ${regions.length === 1 ? "region" : "regions"} (${regions.slice(0, 4).join(", ")}${regions.length > 4 ? ", ..." : ""})`,
+    );
+  }
+  return parts.length > 0 ? parts.join(" · ") : "See official region table";
+};
 
-const regionSources: ProviderRegionSource[] = [
-  {
-    provider: model.provider,
-    globalEndpoint: model.global_endpoint ?? true,
-    regions: model.regions ?? [],
-  },
-  ...cspDeployments.map(dep => ({
-    provider: dep.provider,
-    globalEndpoint: dep.global_endpoint,
-    regions: dep.regions,
-  })),
-];
+const isDirect = props.kind === "direct";
+const directModel = isDirect ? props.model : null;
+const openModel = !isDirect ? props.model : null;
+
+const openCsps = openModel ? getOpenModelCspOptions(openModel) : [];
+const cheapestCspOpt = openCsps[0] ?? null;
+const quickstartCspOpt = openCsps.find(c => c.entry.model_id) ?? cheapestCspOpt;
+
+const pageModelName = props.model.name;
+const pageDescription = directModel
+  ? `${directModel.name} (${PROVIDER_META[directModel.provider].label}) API pricing, ZDR policy, region map, multi-CSP endpoints, and quickstart snippets.`
+  : `${openModel!.name} (${FAMILY_LABELS[openModel!.family]}) multi-cloud serverless pricing, license, architecture, ZDR policies, supported regions, and quickstart snippets.`;
+
+const directMeta = directModel ? PROVIDER_META[directModel.provider] : null;
+const directDocsUrl = directModel ? resolveModelDocsUrl(directModel) : null;
+const directApiId = directModel ? deriveApiModelId(directModel) : null;
+const matchedOpen = directModel ? findMatchingOpenModel(directModel, allActiveOpen) : null;
+const openAgeDays = (() => {
+  const d = daysUntil(openLastUpdated);
+  return d !== null ? -d : null;
+})();
+
+const blended = directModel
+  ? blended3to1(directModel.input_price_per_mtok, directModel.output_price_per_mtok)
+  : (cheapestCspOpt?.blended ?? 0);
+
+const cheapestInput = openCsps.length > 0 ? Math.min(...openCsps.map(c => c.entry.input)) : null;
+const cheapestOutput = openCsps.length > 0 ? Math.min(...openCsps.map(c => c.entry.output)) : null;
+
+const longCache =
+  directModel?.long_context ? getEffectiveCacheReadPrice(directModel, true) : null;
+const sdDays = directModel ? daysUntil(directModel.shutdown_date) : null;
+const directCspDeployments = directModel?.csp_deployments ?? [];
+
+const snippets = directModel
+  ? buildQuickstartSnippets(directModel)
+  : buildOpenQuickstartSnippets(openModel!, quickstartCspOpt?.csp ?? "aws");
+const quickstartTargetLabel =
+  !isDirect && quickstartCspOpt ? CSP_REGION_DOCS[quickstartCspOpt.csp].label : null;
+
+const similarModels = findSimilarCatalogModels(
+  props.model.id,
+  blended,
+  allActiveDirect,
+  pureOpenModels,
+  4,
+);
+
+const channelTabs: ChannelTab[] = directModel
+  ? [
+      {
+        key: "direct",
+        label: `Direct (${directMeta!.label})`,
+        dotProvider: directModel.provider,
+        modelId: directApiId!,
+        openrouterId: directModel.openrouter_id,
+        endpointUrl: directMeta!.endpointUrl.replace("{MODEL_ID}", directApiId!),
+        zdr: directModel.zdr,
+        regionSummary:
+          (directModel.regions?.length ?? 0) > 0
+            ? `${directModel.global_endpoint ? "Global · " : ""}${directModel.regions!.length} ${directModel.regions!.length === 1 ? "region" : "regions"}`
+            : directMeta!.regionTier,
+        docsUrl: directMeta!.regionDocsUrl,
+        docsLabel: directMeta!.regionDocsLabel,
+      },
+      ...directCspDeployments.map(dep => {
+        const cspLabel = CSP_REGION_DOCS[dep.provider].label;
+        return {
+          key: dep.provider,
+          label: cspLabel,
+          dotProvider: dep.provider,
+          modelId: dep.model_id,
+          endpointUrl: dep.endpoint_url,
+          zdr: dep.zdr,
+          regionSummary: formatRegions(dep.global_endpoint, dep.regions),
+          docsUrl: dep.docs_url,
+          docsLabel: `${cspLabel} Docs`,
+        };
+      }),
+    ]
+  : openCsps.map(({ csp, entry }) => {
+      const cspLabel = CSP_REGION_DOCS[csp].label;
+      return {
+        key: csp,
+        label: cspLabel,
+        dotProvider: csp,
+        modelId: entry.model_id,
+        endpointUrl: entry.endpoint_url,
+        priceRate: `${fmtPrice(entry.input)} / ${fmtPrice(entry.output)}`,
+        priceNote: entry.note ?? CSP_REGION_DOCS[csp].defaultRegion,
+        zdr: entry.zdr,
+        regionSummary: formatRegions(entry.global_endpoint ?? false, entry.regions ?? []),
+        docsUrl: entry.docs_url ?? CSP_REGION_DOCS[csp].regionUrl,
+        docsLabel: `${cspLabel} Docs`,
+      };
+    });
+
+const regionSources: ProviderRegionSource[] = directModel
+  ? [
+      {
+        provider: directModel.provider,
+        globalEndpoint: directModel.global_endpoint ?? true,
+        regions: directModel.regions ?? [],
+      },
+      ...directCspDeployments.map(dep => ({
+        provider: dep.provider,
+        globalEndpoint: dep.global_endpoint,
+        regions: dep.regions,
+      })),
+    ]
+  : openCsps.map(({ csp, entry }) => ({
+      provider: csp,
+      globalEndpoint: entry.global_endpoint ?? false,
+      regions: entry.regions ?? [],
+    }));
 ---
 
 <Layout
-  title={`${model.name} — Model Card | llm.haje.dev`}
-  description={`${model.name} (${meta.label}) API pricing, ZDR policy, region map, multi-CSP endpoints, and quickstart snippets.`}
+  title={`${pageModelName} — Model Card | llm.haje.dev`}
+  description={pageDescription}
   apiLastUpdated={apiLastUpdated}
+  activeNav={isDirect ? "pricing" : "open-models"}
 >
   <div class="space-y-5">
     <nav aria-label="Breadcrumb" class="text-muted-foreground flex items-center gap-2 text-xs">
-      <a href="/pricing/" class="hover:text-accent underline-offset-4 hover:underline">API Pricing</a>
+      <a
+        href={isDirect ? "/pricing/" : "/open-models/"}
+        class="hover:text-accent underline-offset-4 hover:underline"
+      >
+        {isDirect ? "API Pricing" : "Open Models"}
+      </a>
       <span>/</span>
-      <span class="text-foreground font-medium">{model.name}</span>
+      <span class="text-foreground font-medium">{pageModelName}</span>
     </nav>
 
     <!-- Zone 1: Model Header + KPI Price Strip -->
-    <section class="bg-surface rounded-md border p-5">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="dot" style={`background-color: var(--dot-${model.provider})`} />
-            <h1 class="text-2xl font-bold tracking-tight">{model.name}</h1>
-            <span class="tan-badge">{meta.label}</span>
-            {model.zdr && (
-              <span class:list={["rounded-full border px-2 py-0.5 text-[11px] font-semibold", ZDR_META[model.zdr.status].cls]}>
-                {ZDR_META[model.zdr.status].label}
-              </span>
+    {directModel && directMeta ? (
+      <section class="bg-surface rounded-md border p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="dot" style={`background-color: var(--dot-${directModel.provider})`} />
+              <h1 class="text-2xl font-bold tracking-tight">{directModel.name}</h1>
+              <span class="tan-badge">{directMeta.label}</span>
+              {directModel.zdr && (
+                <span class:list={["rounded-full border px-2 py-0.5 text-[11px] font-semibold", ZDR_META[directModel.zdr.status].cls]}>
+                  {ZDR_META[directModel.zdr.status].label}
+                </span>
+              )}
+              {directCspDeployments.length > 0 && (
+                <span class="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+                  +{directCspDeployments.length} CSP
+                </span>
+              )}
+              {directModel.shutdown_date && (
+                <span
+                  class:list={[
+                    "rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    sdDays !== null && sdDays <= 30
+                      ? "border-[var(--danger)] bg-[var(--danger-surface)] text-[var(--danger)]"
+                      : "border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] text-[var(--warn)]",
+                  ]}
+                >
+                  Shutdown: {directModel.shutdown_date}
+                </span>
+              )}
+            </div>
+            {directModel.description && (
+              <p class="text-muted-foreground max-w-3xl text-sm leading-relaxed">
+                {directModel.description}
+              </p>
             )}
-            {cspDeployments.length > 0 && (
-              <span class="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
-                +{cspDeployments.length} CSP
-              </span>
-            )}
-            {model.shutdown_date && (
-              <span
-                class:list={[
-                  "rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                  sdDays !== null && sdDays <= 30
-                    ? "border-[var(--danger)] bg-[var(--danger-surface)] text-[var(--danger)]"
-                    : "border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] text-[var(--warn)]",
-                ]}
-              >
-                Shutdown: {model.shutdown_date}
-              </span>
-            )}
+            <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+              {directModel.max_context_tokens && (
+                <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
+                  Context: {fmtContextWindow(directModel.max_context_tokens)} ({directModel.max_context_tokens.toLocaleString()} tok)
+                </span>
+              )}
+              {directModel.knowledge_cutoff && (
+                <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
+                  Cutoff: {directModel.knowledge_cutoff}
+                </span>
+              )}
+              {directModel.input_modalities && directModel.input_modalities.length > 0 && (
+                <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
+                  Input: {directModel.input_modalities.join(", ")}
+                </span>
+              )}
+            </div>
           </div>
-          {model.description && (
-            <p class="text-muted-foreground max-w-3xl text-sm leading-relaxed">
-              {model.description}
-            </p>
-          )}
-          <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-            {model.max_context_tokens && (
-              <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
-                Context: {fmtContextWindow(model.max_context_tokens)} ({model.max_context_tokens.toLocaleString()} tok)
-              </span>
-            )}
-            {model.knowledge_cutoff && (
-              <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
-                Cutoff: {model.knowledge_cutoff}
-              </span>
-            )}
-            {model.input_modalities && model.input_modalities.length > 0 && (
-              <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
-                Input: {model.input_modalities.join(", ")}
-              </span>
-            )}
-          </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <a
-            href={docsUrl}
-            target="_blank"
-            rel="noopener"
-            class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"
-          >
-            Docs
-          </a>
-          <a
-            href={meta.pricingUrl}
-            target="_blank"
-            rel="noopener"
-            class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"
-          >
-            Pricing
-          </a>
-          {model.openrouter_id && (
+          <div class="flex flex-wrap items-center gap-2">
             <a
-              href={`https://openrouter.ai/chat?models=${encodeURIComponent(model.openrouter_id)}`}
+              href={directDocsUrl!}
               target="_blank"
               rel="noopener"
-              class="rounded-md bg-[var(--ranger-btn)] px-3 py-1.5 text-xs font-medium text-[var(--ranger-btn-fg)] hover:opacity-90"
+              class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"
             >
-              OpenRouter Chat
+              Docs
             </a>
-          )}
+            <a
+              href={directMeta.pricingUrl}
+              target="_blank"
+              rel="noopener"
+              class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"
+            >
+              Pricing
+            </a>
+            {directModel.openrouter_id && (
+              <a
+                href={`https://openrouter.ai/chat?models=${encodeURIComponent(directModel.openrouter_id)}`}
+                target="_blank"
+                rel="noopener"
+                class="rounded-md bg-[var(--ranger-btn)] px-3 py-1.5 text-xs font-medium text-[var(--ranger-btn-fg)] hover:opacity-90"
+              >
+                OpenRouter Chat
+              </a>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    ) : openModel && (
+      <section class="bg-surface rounded-md border p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="dot" style={`background-color: var(--dot-${openModel.family})`} />
+              <h1 class="text-2xl font-bold tracking-tight">{openModel.name}</h1>
+              <span class="tan-badge">{FAMILY_LABELS[openModel.family]}</span>
+              {openModel.license && (
+                <span class="border-border bg-muted text-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+                  {openModel.license}
+                </span>
+              )}
+              {openModel.architecture && (
+                <span class="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+                  {openModel.architecture}
+                </span>
+              )}
+            </div>
+            {openModel.description && (
+              <p class="text-muted-foreground max-w-3xl text-sm leading-relaxed">
+                {openModel.description}
+              </p>
+            )}
+            <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+              {openModel.max_context_tokens && (
+                <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
+                  Context: {fmtContextWindow(openModel.max_context_tokens)} ({openModel.max_context_tokens.toLocaleString()} tok)
+                </span>
+              )}
+              {openModel.modalities && openModel.modalities.length > 0 && (
+                <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
+                  Modalities: {openModel.modalities.join(", ")}
+                </span>
+              )}
+            </div>
+          </div>
 
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div class="bg-surface rounded-md border p-3.5">
-        <div class="text-muted-foreground text-[11px] font-semibold uppercase">Input ($/MTok)</div>
-        <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(model.input_price_per_mtok)}</div>
-      </div>
-      <div class="bg-surface rounded-md border p-3.5">
-        <div class="text-muted-foreground text-[11px] font-semibold uppercase">Output ($/MTok)</div>
-        <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(model.output_price_per_mtok)}</div>
-      </div>
-      <div class="bg-surface rounded-md border p-3.5">
-        <div class="text-muted-foreground text-[11px] font-semibold uppercase">Cache Read</div>
-        <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(model.cache_read_price_per_mtok)}</div>
-      </div>
-      <div class="bg-surface rounded-md border p-3.5">
-        <div class="text-muted-foreground text-[11px] font-semibold uppercase">Blended (3:1)</div>
-        <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(blended)}</div>
-      </div>
-    </section>
+          <div class="flex flex-wrap items-center gap-2">
+            {openModel.docs_url && (
+              <a
+                href={openModel.docs_url}
+                target="_blank"
+                rel="noopener"
+                class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"
+              >
+                {openModel.docs_url.includes("huggingface.co") ? "Hugging Face" : "Model Docs"}
+              </a>
+            )}
+            {cheapestCspOpt && (
+              <a
+                href={CSP_REGION_DOCS[cheapestCspOpt.csp].pricingUrl}
+                target="_blank"
+                rel="noopener"
+                class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium"
+              >
+                {PROVIDER_LABELS[cheapestCspOpt.csp]} Pricing
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+    )}
 
-    {model.long_context && (
+    {directModel ? (
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Input ($/MTok)</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(directModel.input_price_per_mtok)}</div>
+        </div>
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Output ($/MTok)</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(directModel.output_price_per_mtok)}</div>
+        </div>
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Cache Read</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(directModel.cache_read_price_per_mtok)}</div>
+        </div>
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Blended (3:1)</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(blended)}</div>
+        </div>
+      </section>
+    ) : (
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Cheapest Input</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(cheapestInput)}</div>
+        </div>
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Cheapest Output</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(cheapestOutput)}</div>
+        </div>
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Blended (3:1)</div>
+          <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(blended)}</div>
+        </div>
+        <div class="bg-surface rounded-md border p-3.5">
+          <div class="text-muted-foreground text-[11px] font-semibold uppercase">Available CSPs</div>
+          <div class="mt-1 text-base font-semibold">
+            {openCsps.map(c => PROVIDER_LABELS[c.csp]).join(" · ")}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {directModel?.long_context && (
       <section class="bg-surface flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs">
         <span class="text-muted-foreground font-semibold uppercase">
-          Long Context (&gt;{Math.round(model.long_context.threshold_tokens / 1000)}K tokens)
+          Long Context (&gt;{Math.round(directModel.long_context.threshold_tokens / 1000)}K tokens)
         </span>
         <div class="flex flex-wrap gap-4 font-mono">
-          <span>Input: <strong>{fmtPrice(model.long_context.input_price_per_mtok)}</strong></span>
-          <span>Output: <strong>{fmtPrice(model.long_context.output_price_per_mtok)}</strong></span>
+          <span>Input: <strong>{fmtPrice(directModel.long_context.input_price_per_mtok)}</strong></span>
+          <span>Output: <strong>{fmtPrice(directModel.long_context.output_price_per_mtok)}</strong></span>
           <span>Cache Read: <strong>{fmtPrice(longCache)}</strong></span>
         </div>
       </section>
     )}
 
-    <!-- Zone 2: Unified Deployment Channels (Direct + CSP Tabs) & Quickstart -->
+    <!-- Zone 2: Unified Deployment Channels & Quickstart -->
     <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="bg-surface space-y-3 rounded-md border p-4" data-tab-group="deploy">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -313,20 +502,39 @@ const regionSources: ProviderRegionSource[] = [
             data-tab-panel={ch.key}
             class:list={["space-y-2.5 text-xs", idx > 0 && "hidden"]}
           >
-            <div>
-              <div class="text-muted-foreground mb-1">{ch.key === "direct" ? "API Model ID" : `${ch.label} Model ID`}</div>
-              <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
-                <span class="truncate">{ch.modelId}</span>
-                <button
-                  type="button"
-                  data-copy={ch.modelId}
-                  aria-label={`Copy ${ch.label} Model ID`}
-                  class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
-                >
-                  Copy
-                </button>
+            {ch.priceRate && (
+              <div class="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5">
+                <span class="text-muted-foreground text-[11px]">Input / Output ($/MTok)</span>
+                <span class="font-mono font-semibold">
+                  {ch.priceRate}
+                  {ch.priceNote && <span class="text-muted-foreground ml-1.5 font-sans text-[10px] font-normal">({ch.priceNote})</span>}
+                </span>
               </div>
-            </div>
+            )}
+
+            {ch.modelId ? (
+              <div>
+                <div class="text-muted-foreground mb-1">{ch.key === "direct" ? "API Model ID" : `${ch.label} Model ID`}</div>
+                <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
+                  <span class="truncate">{ch.modelId}</span>
+                  <button
+                    type="button"
+                    data-copy={ch.modelId}
+                    aria-label={`Copy ${ch.label} Model ID`}
+                    class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div class="text-muted-foreground mb-1">{ch.label} Model ID</div>
+                <div class="bg-muted text-muted-foreground rounded-xs border px-2.5 py-1.5 text-[11px]">
+                  See official {ch.label} model catalog for current deployment ID.
+                </div>
+              </div>
+            )}
 
             {ch.openrouterId && (
               <div>
@@ -345,20 +553,22 @@ const regionSources: ProviderRegionSource[] = [
               </div>
             )}
 
-            <div>
-              <div class="text-muted-foreground mb-1">Endpoint</div>
-              <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
-                <span class="break-all">{ch.endpointUrl}</span>
-                <button
-                  type="button"
-                  data-copy={ch.endpointUrl}
-                  aria-label={`Copy ${ch.label} Endpoint`}
-                  class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
-                >
-                  Copy
-                </button>
+            {ch.endpointUrl && (
+              <div>
+                <div class="text-muted-foreground mb-1">Endpoint</div>
+                <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
+                  <span class="break-all">{ch.endpointUrl}</span>
+                  <button
+                    type="button"
+                    data-copy={ch.endpointUrl}
+                    aria-label={`Copy ${ch.label} Endpoint`}
+                    class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
+                  >
+                    Copy
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {ch.zdr && (
               <div class="bg-background space-y-1 rounded-xs border p-2.5">
@@ -426,8 +636,15 @@ const regionSources: ProviderRegionSource[] = [
       </div>
 
       <div class="bg-surface space-y-3 rounded-md border p-4" data-tab-group="snippet">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-muted-foreground text-xs font-semibold uppercase">Quickstart</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-muted-foreground text-xs font-semibold uppercase">Quickstart</h2>
+            {quickstartTargetLabel && (
+              <span class="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0 text-[10px] font-medium">
+                {quickstartTargetLabel}
+              </span>
+            )}
+          </div>
           <div class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]" role="tablist" aria-label="SDK language">
             <button
               type="button"
@@ -504,12 +721,12 @@ const regionSources: ProviderRegionSource[] = [
             class="bg-background hover:border-[var(--badge-border)] block rounded-md border p-3 transition-colors"
           >
             <div class="flex items-center gap-2">
-              <span class="dot" style={`background-color: var(--dot-${alt.provider})`} />
+              <span class="dot" style={`background-color: var(--dot-${alt.dotKey})`} />
               <span class="truncate text-xs font-semibold">{alt.name}</span>
             </div>
-            <div class="text-muted-foreground mt-1 text-[11px]">{PROVIDER_LABELS[alt.provider]}</div>
+            <div class="text-muted-foreground mt-1 text-[11px]">{alt.subtitle}</div>
             <div class="mt-2 font-mono text-xs">
-              {fmtPrice(alt.input_price_per_mtok)} / {fmtPrice(alt.output_price_per_mtok)}
+              {fmtPrice(alt.inputPrice)} / {fmtPrice(alt.outputPrice)}
             </div>
           </a>
         ))}

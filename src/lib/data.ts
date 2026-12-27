@@ -27,6 +27,7 @@ export interface LoadedCatalog {
   slimDirectModels: SlimDirectModel[];
   allDirectModels: DirectModel[];
   activeOpenModels: OpenModel[];
+  pureOpenModels: OpenModel[];
 }
 
 export function loadCatalog(): LoadedCatalog {
@@ -34,6 +35,7 @@ export function loadCatalog(): LoadedCatalog {
   const open = OpenModelsFileSchema.parse(rawOpen);
 
   const activeDirectModels = prices.models.filter(m => !isModelRetired(m));
+  const activeDirectIds = new Set(activeDirectModels.map(m => m.id));
   const slimDirectModels: SlimDirectModel[] = activeDirectModels.map(
     ({
       description: _d,
@@ -48,6 +50,7 @@ export function loadCatalog(): LoadedCatalog {
     }) => rest,
   );
   const activeOpenModels = open.models.filter(m => !m.deprecated);
+  const pureOpenModels = activeOpenModels.filter(m => !activeDirectIds.has(m.id));
 
   return {
     apiLastUpdated: prices.last_updated.slice(0, 10),
@@ -56,5 +59,6 @@ export function loadCatalog(): LoadedCatalog {
     slimDirectModels,
     allDirectModels: prices.models,
     activeOpenModels,
+    pureOpenModels,
   };
 }

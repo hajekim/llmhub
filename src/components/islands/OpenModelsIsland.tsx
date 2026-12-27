@@ -272,7 +272,12 @@ export default function OpenModelsIsland({ models, lastUpdated }: Props) {
                     <td class="px-3 py-2.5">
                       <div class="flex items-center gap-2">
                         <span class="dot" style={{ backgroundColor: `var(--dot-${m.family})` }} />
-                        <span class="font-medium">{m.name}</span>
+                        <a
+                          href={`/models/${m.id}/`}
+                          class="font-medium underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                        >
+                          {m.name}
+                        </a>
                         <span class="text-muted-foreground text-[11px]">{FAMILY_LABELS[m.family]}</span>
                       </div>
                     </td>

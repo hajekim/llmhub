@@ -3,7 +3,7 @@
 - **URL**: `https://llm.haje.dev`
 - **Stack**: Astro 7 (static output), Preact islands (`client:load`), Tailwind CSS v4, Zod, TypeScript (`strict`), Python 3.12+
 - **Theme**: `haje.dev` Tactical Earth Triad (light and dark tokens, WCAG AA text contrast, zero external CDN assets, self-hosted `Google Sans Code`)
-- **Catalog Size**: `prices.json` has 64 models (44 active: 17 Anthropic, 14 Google, 7 OpenAI, 6 xAI). `open-models.json` has 35 models (34 active: 22 AWS, 18 GCP, 19 Azure).
+- **Catalog Size**: `prices.json` has 64 models (44 active: 17 Anthropic, 14 Google, 7 OpenAI, 6 xAI). `open-models.json` has 35 models (34 active: 30 pure open/CSP-only models plus 4 Grok models shared with `prices.json`). The build generates 74 unified `/models/[id]/` detail pages (79 static HTML pages total).
 - **Synced Commit**: `f101200` (2026-12-27)
 
 ---
@@ -22,9 +22,9 @@
 | :--- | :--- | :--- |
 | `/` | `src/pages/index.astro`, `src/components/islands/CalculatorIsland.tsx`, `src/components/charts/SvgBarChart.tsx` | Workload presets, Per Req and Raw Total modes, Prompt Cache (0-90%), Batch API (-50%), Short/Auto/Long Context, `>Ctx` overflow badge, up to 4 pinned rows, family filter auto-enabling CSPs, 30-day CSP staleness banner, URL state sync, Markdown export, HTML bar chart (stacked Input/Output in Linear mode, single Total Cost bar in Log mode) |
 | `/pricing/` | `src/pages/pricing.astro`, `src/components/islands/PricingIsland.tsx`, `src/components/charts/SvgScatterPlot.tsx` | Active direct-API price table (Input, Output, Cache Read, Blended 3:1), global Long Context toggle, 30-day imminent shutdown alert banner, keyboard-accessible SVG scatter plot |
-| `/open-models/` | `src/pages/open-models.astro`, `src/components/islands/OpenModelsIsland.tsx` | AWS Bedrock, GCP Model Garden, and Azure AI Foundry comparison matrix, lowest-cost highlight and savings (`-XX%`) by Blended/Input/Output, 30-day staleness banner |
-| `/regions/` | `src/pages/regions.astro`, `src/components/islands/RegionExplorerIsland.tsx`, `src/lib/world-map.ts` | Global Natural Earth 110m SVG world map plotting all active models across verified cloud regions, model search, provider and ZDR filters, clickable/focusable pins showing supported models with `/models/[id]/` links, and Global Endpoint summary |
-| `/models/[id]/` | `src/pages/models/[id].astro`, `src/components/charts/RegionMap.astro`, `src/lib/world-map.ts` (zero Preact islands, inline `<script is:inline>` for copy, `tablist`, and map interactions) | 3-zone static detail pages for all 44 active direct models: Header with inline ZDR badge and 4 KPI price cards, unified Deployment Channel tabs (`Direct API` plus available `AWS Bedrock`, `GCP Vertex AI`, `Azure AI Foundry` with Model ID, Endpoint, ZDR, and official docs) paired with Quickstart, compact Natural Earth Region Map with `/regions/` link, and 4 similar-priced alternatives |
+| `/open-models/` | `src/pages/open-models.astro`, `src/components/islands/OpenModelsIsland.tsx` | AWS Bedrock, GCP Model Garden, and Azure AI Foundry comparison matrix, clickable `/models/[id]/` links on every model row, lowest-cost highlight and savings (`-XX%`) by Blended/Input/Output, 30-day staleness banner |
+| `/regions/` | `src/pages/regions.astro`, `src/components/islands/RegionExplorerIsland.tsx`, `src/lib/world-map.ts` | Global Natural Earth 110m SVG world map plotting all 74 active Direct and Open models across verified cloud regions, model search, catalog (`All`, `Direct`, `Open`), cloud (`AWS`, `GCP`, `Azure`), and ZDR (`All`, `ZDR`) filters, clickable/focusable polygons and pins, and unified right sidebar with `/models/[id]/` links |
+| `/models/[id]/` | `src/pages/models/[id].astro`, `src/components/charts/RegionMap.astro`, `src/lib/world-map.ts` (zero Preact islands, inline `<script is:inline>` for copy, `tablist`, and map interactions) | 3-zone static detail pages for all 74 active models (44 Direct API plus 30 pure Open/CSP-only models): Header with provider/family, ZDR or license/architecture badges, 4 KPI cards, unified Deployment Channel tabs (Direct API or available AWS Bedrock, GCP Model Garden, Azure AI Foundry with Model ID, Endpoint, per-CSP rate, ZDR, and docs) paired with provider/CSP-tailored Quickstart, compact Natural Earth Region Map with `/regions/` link, and 4 cross-catalog similar-priced alternatives |
 | `/404.html` | `src/pages/404.astro` | Static 404 recovery page with links to `/` and `/pricing/` |
 
 ---
@@ -53,7 +53,10 @@ Validation is split across Zod (`src/schemas/pricing.ts`), CI (`scripts/validate
 - **Client payload projection**: `loadCatalog()` in `src/lib/data.ts` strips `description`, `input_modalities`, `knowledge_cutoff`, `docs_url`, `zdr`, `regions`, `global_endpoint`, and `csp_deployments` into `SlimDirectModel` before passing props to Preact islands.
 
 ### 3.2 `open-models.json`
-- **Top-level fields**: `last_updated` (required) and `models`, plus optional `sources` and `notes` (present in the file, marked `.optional()` in Zod). Each CSP entry (`aws`, `gcp`, `azure`) may be `null` or `{ input, output, note? }`.
+- **Top-level fields**: `last_updated` (required) and `models`, plus optional `sources` and `notes` (present in the file, marked `.optional()` in Zod).
+- **Model metadata fields**: Each active model carries validated `license`, `architecture`, `modalities`, `max_context_tokens`, `description`, and `docs_url` fields alongside `aws`, `gcp`, and `azure` entries.
+- **Per-CSP fields**: Each non-null CSP entry (`aws`, `gcp`, `azure`) carries `input`, `output`, optional `note`, plus optional validated deployment fields (`model_id`, `endpoint_url`, `docs_url`, `global_endpoint`, `regions`, and `zdr`).
+- **Catalog split**: `loadCatalog()` in `src/lib/data.ts` exposes `activeOpenModels` (34) and `pureOpenModels` (30, excluding the 4 Grok IDs already present in `activeDirectModels`). `normalizeOpenModelsForCalc()` sets `detailSlug: m.id` so the Calculator links every open model to `/models/[id]/`.
 - **Zod and `validate_data.py`**: Unique `id`, `family` in `meta`, `mistral`, `deepseek`, `qwen`, `gemma`, `grok`, and `input >= 0`, `output >= input` on every non-null CSP entry.
 - **`validate_data.py` only**: Each model must have at least one non-null CSP entry. Any model whose lowercase `name` is `deprecated: true` in `prices.json` must also be `deprecated: true` in `open-models.json`.
 

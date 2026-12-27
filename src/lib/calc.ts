@@ -293,7 +293,9 @@ export function normalizeOpenModelsForCalc(
         family: m.family,
         input_price_per_mtok: price.input,
         output_price_per_mtok: price.output,
+        max_context_tokens: m.max_context_tokens,
         deprecated: false,
+        detailSlug: m.id,
         regionNote: price.note,
       });
     }

@@ -1,5 +1,12 @@
-import type { DirectModel, OpenModel } from "../schemas/pricing.ts";
-import { blended3to1, type DirectProvider } from "./calc.ts";
+import type { CspPrice, DirectModel, OpenModel } from "../schemas/pricing.ts";
+import {
+  blended3to1,
+  CSP_PROVIDERS,
+  FAMILY_LABELS,
+  PROVIDER_LABELS,
+  type CspProvider,
+  type DirectProvider,
+} from "./calc.ts";
 
 export interface ProviderMeta {
   label: string;
@@ -228,4 +235,155 @@ export function findMatchingOpenModel(
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
   const key = norm(target.name);
   return openModels.find(o => norm(o.name) === key) ?? null;
+}
+
+export interface OpenCspOption {
+  csp: CspProvider;
+  entry: CspPrice;
+  blended: number;
+}
+
+export function getOpenModelCspOptions(model: OpenModel): OpenCspOption[] {
+  const options: OpenCspOption[] = [];
+  for (const csp of CSP_PROVIDERS) {
+    const entry = model[csp];
+    if (!entry) continue;
+    options.push({
+      csp,
+      entry,
+      blended: blended3to1(entry.input, entry.output),
+    });
+  }
+  return options.sort((a, b) => a.blended - b.blended);
+}
+
+export function buildOpenQuickstartSnippets(
+  model: OpenModel,
+  csp: CspProvider,
+): { curl: string; python: string } {
+  const entry = model[csp];
+  const modelId = entry?.model_id ?? model.id;
+
+  if (csp === "aws") {
+    const region =
+      entry?.regions?.find(r => r !== "us" && r !== "eu" && r !== "apac") ??
+      "us-east-1";
+    return {
+      python: `import boto3
+
+client = boto3.client("bedrock-runtime", region_name="${region}")
+resp = client.converse(
+    modelId="${modelId}",
+    messages=[{"role": "user", "content": [{"text": "Hello"}]}],
+)
+print(resp["output"]["message"]["content"][0]["text"])`,
+      curl: `curl "https://bedrock-runtime.${region}.amazonaws.com/model/${modelId}/converse" \\
+  -H "Authorization: Bearer $AWS_BEARER_TOKEN_BEDROCK" \\
+  -H "Content-Type: application/json" \\
+  -d '{"messages":[{"role":"user","content":[{"text":"Hello"}]}]}'`,
+    };
+  }
+
+  if (csp === "gcp") {
+    const location = entry?.global_endpoint
+      ? "global"
+      : (entry?.regions?.find(r => r !== "us" && r !== "eu" && r !== "apac") ??
+        "us-central1");
+    const hostPrefix = location === "global" ? "" : `${location}-`;
+    const baseUrl = entry?.endpoint_url
+      ? entry.endpoint_url
+          .replace("{REGION}-", hostPrefix)
+          .replace("{REGION}", location)
+          .replace("{PROJECT_ID}", "$GOOGLE_CLOUD_PROJECT")
+      : `https://${hostPrefix}aiplatform.googleapis.com/v1/projects/$GOOGLE_CLOUD_PROJECT/locations/${location}/publishers/google/models/${modelId}`;
+    const curlUrl = baseUrl.includes(":generateContent")
+      ? baseUrl
+      : `${baseUrl}:generateContent`;
+    return {
+      python: `from google import genai
+
+client = genai.Client(vertexai=True, location="${location}")
+resp = client.models.generate_content(
+    model="${modelId}",
+    contents="Hello",
+)
+print(resp.text)`,
+      curl: `curl "${curlUrl}" \\
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \\
+  -H "Content-Type: application/json" \\
+  -d '{"contents":[{"role":"user","parts":[{"text":"Hello"}]}]}'`,
+    };
+  }
+
+  return {
+    python: `import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["AZURE_AI_API_KEY"],
+    base_url=f"https://{os.environ['AZURE_AI_RESOURCE']}.services.ai.azure.com/models",
+)
+resp = client.chat.completions.create(
+    model="${modelId}",
+    messages=[{"role": "user", "content": "Hello"}],
+)
+print(resp.choices[0].message.content)`,
+    curl: `curl "https://$AZURE_AI_RESOURCE.services.ai.azure.com/models/chat/completions" \\
+  -H "api-key: $AZURE_AI_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"${modelId}","messages":[{"role":"user","content":"Hello"}]}'`,
+  };
+}
+
+export interface SimilarModelCard {
+  id: string;
+  name: string;
+  dotKey: string;
+  subtitle: string;
+  inputPrice: number;
+  outputPrice: number;
+  blended: number;
+}
+
+export function findSimilarCatalogModels(
+  targetId: string,
+  targetBlended: number,
+  directModels: readonly DirectModel[],
+  pureOpenModels: readonly OpenModel[],
+  limit = 4,
+): SimilarModelCard[] {
+  const cards: SimilarModelCard[] = [];
+
+  for (const m of directModels) {
+    if (m.id === targetId) continue;
+    cards.push({
+      id: m.id,
+      name: m.name,
+      dotKey: m.provider,
+      subtitle: PROVIDER_LABELS[m.provider],
+      inputPrice: m.input_price_per_mtok,
+      outputPrice: m.output_price_per_mtok,
+      blended: blended3to1(m.input_price_per_mtok, m.output_price_per_mtok),
+    });
+  }
+
+  for (const m of pureOpenModels) {
+    if (m.id === targetId) continue;
+    const csps = getOpenModelCspOptions(m);
+    const best = csps[0];
+    if (!best) continue;
+    cards.push({
+      id: m.id,
+      name: m.name,
+      dotKey: m.family,
+      subtitle: `${FAMILY_LABELS[m.family]} · ${PROVIDER_LABELS[best.csp]}`,
+      inputPrice: best.entry.input,
+      outputPrice: best.entry.output,
+      blended: best.blended,
+    });
+  }
+
+  return cards
+    .sort((a, b) => Math.abs(a.blended - targetBlended) - Math.abs(b.blended - targetBlended))
+    .slice(0, limit);
 }

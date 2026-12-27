@@ -1,9 +1,11 @@
 import { useMemo, useState } from "preact/hooks";
 import {
   blended3to1,
+  FAMILY_LABELS,
   fmtPrice,
   PROVIDER_LABELS,
   type AnyProvider,
+  type OpenFamily,
 } from "../../lib/calc.ts";
 import { lookupRegion, projectMapPoint, WORLD_MAP_BOUNDS } from "../../lib/regions.ts";
 import type { MultiRegionKey } from "../../lib/world-map.ts";
@@ -12,7 +14,9 @@ import type { ZdrInfo } from "../../schemas/pricing.ts";
 export interface RegionExplorerModel {
   id: string;
   name: string;
+  kind: "direct" | "open";
   provider: AnyProvider;
+  family?: OpenFamily;
   inputPrice: number;
   outputPrice: number;
   zdrStatus: ZdrInfo["status"];
@@ -31,6 +35,7 @@ interface Props {
 }
 
 type CloudFilter = "aws" | "gcp" | "azure";
+type ModelKindFilter = "all" | "direct" | "open";
 const CLOUD_FILTERS: CloudFilter[] = ["aws", "gcp", "azure"];
 const MULTI_REGION_ORDER: MultiRegionKey[] = ["us", "eu", "apac"];
 
@@ -80,6 +85,7 @@ export default function RegionExplorerIsland({
   models,
 }: Props) {
   const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<ModelKindFilter>("all");
   const [selectedClouds, setSelectedClouds] = useState<Set<CloudFilter>>(
     () => new Set(CLOUD_FILTERS),
   );
@@ -112,8 +118,10 @@ export default function RegionExplorerIsland({
     const pinMap = new Map<string, SelectableRegion>();
 
     for (const m of models) {
+      if (kindFilter !== "all" && m.kind !== kindFilter) continue;
       if (q) {
-        const hay = `${m.name} ${m.id} ${PROVIDER_LABELS[m.provider]}`.toLowerCase();
+        const familyLabel = m.family ? FAMILY_LABELS[m.family] : "";
+        const hay = `${m.name} ${m.id} ${PROVIDER_LABELS[m.provider]} ${familyLabel}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
 
@@ -238,7 +246,7 @@ export default function RegionExplorerIsland({
     );
 
     return { globalZone: gZone, multiZones: sortedMulti, singlePins: sortedPins };
-  }, [models, query, selectedClouds, zdrOnly]);
+  }, [models, query, kindFilter, selectedClouds, zdrOnly]);
 
   const allRegions = useMemo(() => {
     const list: SelectableRegion[] = [];
@@ -267,10 +275,32 @@ export default function RegionExplorerIsland({
           type="search"
           value={query}
           onInput={e => setQuery((e.currentTarget as HTMLInputElement).value)}
-          placeholder="Search models (Claude, Gemini, GPT, Grok)..."
+          placeholder="Search models..."
           aria-label="Search models on region map"
           class="bg-background h-8 w-full rounded-md border px-2.5 text-xs sm:w-64"
         />
+
+        <div role="group" aria-label="Model catalog filter" class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]">
+          {(
+            [
+              ["all", "All"],
+              ["direct", "Direct"],
+              ["open", "Open"],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              aria-pressed={kindFilter === val}
+              onClick={() => setKindFilter(val)}
+              class={`rounded-xs px-2.5 py-0.5 font-medium ${
+                kindFilter === val ? "bg-surface text-foreground" : "text-muted-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cloud provider filter">
           {CLOUD_FILTERS.map(c => {

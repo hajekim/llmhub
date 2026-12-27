@@ -166,6 +166,23 @@ def validate_all(today_iso: str | None = None) -> list[str]:
         if name.lower() in deprecated_names and not m.get("deprecated"):
             errors.append(f"교차 정합성 오류: '{name}'은 prices.json에서 deprecated이나 open-models.json에서 활성 상태")
 
+        desc = m.get("description")
+        if isinstance(desc, str) and desc.endswith("..."):
+            errors.append(f"open-models.json: '{name}' description이 '...'으로 중간 절단됨")
+        if "docs_url" in m and (not isinstance(m["docs_url"], str) or not m["docs_url"].startswith("https://")):
+            errors.append(f"open-models.json: '{name}' docs_url 형식 오류")
+        if "modalities" in m and (
+            not isinstance(m["modalities"], list)
+            or any(not isinstance(mod, str) or not mod.strip() for mod in m["modalities"])
+        ):
+            errors.append(f"open-models.json: '{name}' modalities 형식 오류")
+        if "max_context_tokens" in m and (
+            isinstance(m["max_context_tokens"], bool)
+            or not isinstance(m["max_context_tokens"], int)
+            or m["max_context_tokens"] <= 0
+        ):
+            errors.append(f"open-models.json: '{name}' max_context_tokens 형식 오류")
+
         has_any_csp = False
         for csp in ("aws", "gcp", "azure"):
             entry = m.get(csp)
@@ -179,6 +196,40 @@ def validate_all(today_iso: str | None = None) -> list[str]:
                     errors.append(f"open-models.json: '{name}' ({csp}) 음수 가격 ({c_in}/{c_out})")
                 elif c_out < c_in:
                     errors.append(f"open-models.json: '{name}' ({csp}) 출력 단가({c_out}) < 입력 단가({c_in})")
+                if "endpoint_url" in entry and (
+                    not isinstance(entry["endpoint_url"], str)
+                    or not entry["endpoint_url"].startswith("https://")
+                ):
+                    errors.append(f"open-models.json: '{name}' ({csp}) endpoint_url 형식 오류")
+                if "docs_url" in entry and (
+                    not isinstance(entry["docs_url"], str)
+                    or not entry["docs_url"].startswith("https://")
+                ):
+                    errors.append(f"open-models.json: '{name}' ({csp}) docs_url 형식 오류")
+                if "global_endpoint" in entry and not isinstance(entry["global_endpoint"], bool):
+                    errors.append(f"open-models.json: '{name}' ({csp}) global_endpoint는 boolean이어야 함")
+                if "regions" in entry:
+                    if not isinstance(entry["regions"], list) or any(
+                        not isinstance(r, str) or not r.strip() for r in entry["regions"]
+                    ):
+                        errors.append(f"open-models.json: '{name}' ({csp}) regions 형식 오류")
+                    elif csp == "aws":
+                        for r in entry["regions"]:
+                            if r.startswith(("europe-", "asia-", "australia-", "northamerica-", "southamerica-")) or (
+                                r.startswith("us-") and not re.match(r"^us-(?:east|west)-\d+$", r)
+                            ):
+                                errors.append(f"open-models.json: '{name}' (aws) cross-CSP region leak '{r}'")
+                if "zdr" in entry:
+                    ez = entry["zdr"]
+                    if (
+                        not isinstance(ez, dict)
+                        or ez.get("status") not in VALID_ZDR_STATUSES
+                        or not isinstance(ez.get("policy_url"), str)
+                        or not ez["policy_url"].startswith("https://")
+                        or not isinstance(ez.get("note"), str)
+                        or not ez["note"].strip()
+                    ):
+                        errors.append(f"open-models.json: '{name}' ({csp}) zdr 형식 오류")
         if not has_any_csp:
             errors.append(f"open-models.json: '{name}' 제공 CSP가 하나도 없음")
 
