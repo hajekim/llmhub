@@ -36,7 +36,7 @@ LLM API 가격을 비교하고 모델별 엔드포인트·리전·단가 카드�
 - **프레임워크**: Astro 7 (정적 빌드) · Preact Islands (`client:load`) · TypeScript · Zod
 - **스타일**: Tailwind CSS v4 · `haje.dev` Tactical Earth Triad 테마(Light/Dark, Google Sans Code 셀프호스팅 + Pretendard 로컬 우선 시스템 한글 폰트)
 - **차트**: 외부 CDN 없는 경량 내장 컴포넌트(`SvgBarChart` HTML 바 차트, `SvgScatterPlot` SVG 산점도)
-- **데이터 파이프라인**: Python (`scripts/scrape_prices.py`, `scripts/update_open_models.py`, `scripts/validate_data.py`) + GitHub Actions 월간 PR 자동화
+- **데이터 파이프라인**: Python (`scripts/scrape_prices.py`, `scripts/lifecycle.py`, `scripts/update_open_models.py`, `scripts/validate_data.py`) + GitHub Actions 주간 PR 자동화 (공식 라이프사이클·Deprecation 자동 추적: Google `model-versions`, OpenAI `deprecations`, Anthropic `model-deprecations`)
 - **배포**: GitHub Pages (`llm.haje.dev`)
 
 ---
@@ -70,8 +70,8 @@ npm run build
 # 단위 테스트 (Node test runner)
 npm test
 
-# Python 스크래퍼·오픈 모델 갱신 테스트 및 스키마 검증
-pytest scripts/test_scraper.py scripts/test_open_models.py -v
+# Python 스크래퍼·라이프사이클·오픈 모델 갱신 테스트 및 스키마 검증
+pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py -v
 python3 scripts/validate_data.py
 ```
 

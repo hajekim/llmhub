@@ -15,6 +15,14 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
+from lifecycle import (
+    apply_lifecycle_updates,
+    fetch_anthropic_lifecycle,
+    fetch_google_lifecycle,
+    fetch_openai_lifecycle,
+    find_missing_from_pricing,
+)
+
 ROOT = Path(__file__).parent.parent
 PRICES_FILE = ROOT / "prices.json"
 
@@ -572,8 +580,10 @@ def merge(existing: dict, scraped: list[dict]) -> tuple[dict, list[str]]:
                         diffs.append(f"{label} ${old_val:.3f}→${new_val:.3f} ({arrow}new)")
 
             today_iso = datetime.now(timezone.utc).date().isoformat()
-            effective_dep = bool(m["deprecated"]) or bool(
-                old.get("shutdown_date") and old["shutdown_date"] < today_iso
+            effective_dep = (
+                bool(old.get("deprecated"))
+                or bool(m["deprecated"])
+                or bool(old.get("shutdown_date") and old["shutdown_date"] < today_iso)
             )
             update_fields = {
                 "id": m["id"],
@@ -662,7 +672,7 @@ def _changes_to_table(changes: list[str]) -> str:
                 if lm:
                     rows.append(f"| {model_name} | Long | — | {lm.group(1)} | — |")
                     continue
-                if "deprecated" in part:
+                if "deprecated" in part or "shutdown_date" in part:
                     rows.append(f"| {model_name} | 상태 | — | {part} | — |")
     if not rows:
         return ""
@@ -885,11 +895,29 @@ def main():
     if enriched_count:
         print(f"[OpenRouter] {enriched_count}개 모델 메타데이터(openrouter_id / max_context_tokens) 보강")
 
+    lifecycle_map: dict[str, dict] = {}
+    lifecycle_map.update(fetch_google_lifecycle())
+    lifecycle_map.update(fetch_openai_lifecycle())
+    lifecycle_map.update(fetch_anthropic_lifecycle())
+    lifecycle_changes = apply_lifecycle_updates(merged, lifecycle_map)
+    if lifecycle_changes:
+        changes.extend(lifecycle_changes)
+        print(f"[Lifecycle] {len(lifecycle_changes)}건 갱신")
+
+    review_warnings = find_missing_from_pricing(merged, scraped)
+    if review_warnings:
+        print("[REVIEW] 공식 가격표 미노출 활성 모델:\n" + "\n".join(review_warnings))
+
+    summary_parts: list[str] = []
+    if changes:
+        summary_parts.append("\n".join(changes))
+    elif enriched_count:
+        summary_parts.append(f"메타데이터 보강 {enriched_count}건")
+    if review_warnings:
+        summary_parts.append("### 수동 검토 필요 (공식 가격표 미노출)\n" + "\n".join(review_warnings))
+
     if changes or enriched_count:
         save(merged)
-        if os.environ.get("GITHUB_ACTIONS") == "true" or "--write-summary" in sys.argv:
-            summary_path = ROOT / "price_changes.txt"
-            summary_path.write_text("\n".join(changes) if changes else f"메타데이터 보강 {enriched_count}건", encoding="utf-8")
         if changes:
             print(f"[변경] {len(changes)}건:\n" + "\n".join(changes))
             write_history(before_sha, counts, changes, merged, success=True)
@@ -897,6 +925,10 @@ def main():
         print("[변경 없음] prices.json 및 HISTORY.md 유지")
         if "--always-history" in sys.argv:
             write_history(before_sha, counts, changes, merged, success=True)
+
+    if summary_parts and (os.environ.get("GITHUB_ACTIONS") == "true" or "--write-summary" in sys.argv):
+        summary_path = ROOT / "price_changes.txt"
+        summary_path.write_text("\n\n".join(summary_parts), encoding="utf-8")
 
 
 if __name__ == "__main__":
