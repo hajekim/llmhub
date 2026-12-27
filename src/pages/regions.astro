@@ -1,0 +1,43 @@
+---
+import Layout from "../layouts/Layout.astro";
+import RegionExplorerIsland, {
+  type RegionExplorerModel,
+} from "../components/islands/RegionExplorerIsland.tsx";
+import { loadCatalog } from "../lib/data.ts";
+import { getWorldLandPath } from "../lib/world-map.ts";
+
+const catalog = loadCatalog();
+const landPath = getWorldLandPath();
+
+const explorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m => ({
+  id: m.id,
+  name: m.name,
+  provider: m.provider,
+  inputPrice: m.input_price_per_mtok,
+  outputPrice: m.output_price_per_mtok,
+  zdrStatus: m.zdr?.status ?? "unknown",
+  channels: [
+    {
+      provider: m.provider,
+      globalEndpoint: m.global_endpoint ?? true,
+      regions: m.regions ?? [],
+      zdrStatus: m.zdr?.status ?? "unknown",
+    },
+    ...(m.csp_deployments ?? []).map(dep => ({
+      provider: dep.provider,
+      globalEndpoint: dep.global_endpoint,
+      regions: dep.regions,
+      zdrStatus: dep.zdr.status,
+    })),
+  ],
+}));
+---
+
+<Layout
+  title="Region Map — LLMHub | llm.haje.dev"
+  description="전체 LLM 모델의 Direct API 및 AWS Bedrock, GCP Vertex AI, Azure AI Foundry 지원 리전과 ZDR 상태를 세계 지도에서 한눈에 탐색합니다."
+  apiLastUpdated={catalog.apiLastUpdated}
+>
+  <h1 class="sr-only">전체 LLM 모델 지원 리전 세계 지도</h1>
+  <RegionExplorerIsland client:load landPath={landPath} models={explorerModels} />
+</Layout>

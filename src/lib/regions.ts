@@ -92,7 +92,33 @@ export function lookupRegion(code: string): RegionMeta | null {
   return REGION_CATALOG[code.toLowerCase()] ?? null;
 }
 
-// Equirectangular projection from (lat, lon) onto an SVG canvas.
+export const WORLD_MAP_BOUNDS = {
+  width: 960,
+  height: 440,
+  minLat: -58,
+  maxLat: 82,
+} as const;
+
+// Equirectangular projection cropped to habitable latitudes [-58, 82] so continents fill the SVG cleanly.
+export function projectMapPoint(
+  lat: number,
+  lon: number,
+  width = WORLD_MAP_BOUNDS.width,
+  height = WORLD_MAP_BOUNDS.height,
+): { x: number; y: number } {
+  const clampedLat = Math.max(WORLD_MAP_BOUNDS.minLat, Math.min(WORLD_MAP_BOUNDS.maxLat, lat));
+  const x = ((lon + 180) / 360) * width;
+  const y =
+    ((WORLD_MAP_BOUNDS.maxLat - clampedLat) /
+      (WORLD_MAP_BOUNDS.maxLat - WORLD_MAP_BOUNDS.minLat)) *
+    height;
+  return {
+    x: Math.round(x * 10) / 10,
+    y: Math.round(y * 10) / 10,
+  };
+}
+
+// Legacy full-globe equirectangular projection kept for backward compatibility.
 export function projectLatLon(
   lat: number,
   lon: number,

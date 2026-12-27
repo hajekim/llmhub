@@ -1,6 +1,6 @@
 # LLMHub Engineering Backlog
 
-- **Completed Epics**: E1-E3, E5, E6 (see bottom summary).
+- **Completed Epics**: E1-E3, E5-E7 (see bottom summary).
 
 ---
 
@@ -41,5 +41,6 @@
 - **E1 (`b249277`)**: Astro 7 rebuild, `haje.dev` theme, static model cards, `llm.haje.dev` deployment.
 - **E2 (`2b1a4f0`)**: Automated LiteLLM CSP pricing refresh for `open-models.json`.
 - **E3 (`2e2ebb8`, `36dafe6`, `f101200`)**: Per-model official docs URLs, 3-provider lifecycle scrapers, and weekly PR automation.
-- **E5 (local, verified)**: Per-model ZDR policy status and official links, verified supported regions (`src/lib/regions.ts`, `scripts/enrich_deployments.py`), and zero-CDN inline SVG world map (`src/components/charts/RegionMap.astro`).
-- **E6 (local, verified)**: Multi-CSP deployment discovery (AWS Bedrock, GCP Vertex AI, Azure AI Foundry) with CSP model IDs, endpoints, ZDR policies, regions, and official CSP model docs on `/models/[id]/`.
+- **E5 (`4a38203`)**: Per-model ZDR policy status and official links, verified supported regions (`src/lib/regions.ts`, `scripts/enrich_deployments.py`), and zero-CDN inline SVG world map (`src/components/charts/RegionMap.astro`).
+- **E6 (`4a38203`)**: Multi-CSP deployment discovery (AWS Bedrock, GCP Vertex AI, Azure AI Foundry) with CSP model IDs, endpoints, ZDR policies, regions, and official CSP model docs on `/models/[id]/`.
+- **E7 (local, verified)**: Build-time Natural Earth 110m world map (`src/lib/world-map.ts`), decluttered 3-zone Model Card layout with unified Deployment Channel tabs, and top-level `/regions/` Global Region Explorer (`src/pages/regions.astro`, `src/components/islands/RegionExplorerIsland.tsx`).

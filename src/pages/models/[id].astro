@@ -10,6 +10,7 @@ import {
   fmtPrice,
   getEffectiveCacheReadPrice,
   PROVIDER_LABELS,
+  type AnyProvider,
 } from "../../lib/calc.ts";
 import {
   buildQuickstartSnippets,
@@ -81,6 +82,56 @@ const ZDR_META: Record<ZdrInfo["status"], { label: string; cls: string }> = {
   },
 };
 
+interface ChannelTab {
+  key: string;
+  label: string;
+  dotProvider: AnyProvider;
+  modelId: string;
+  openrouterId?: string;
+  endpointUrl: string;
+  zdr?: ZdrInfo;
+  regionSummary: string;
+  docsUrl: string;
+  docsLabel: string;
+}
+
+const channelTabs: ChannelTab[] = [
+  {
+    key: "direct",
+    label: `Direct (${meta.label})`,
+    dotProvider: model.provider,
+    modelId: apiModelId,
+    openrouterId: model.openrouter_id,
+    endpointUrl: meta.endpointUrl,
+    zdr: model.zdr,
+    regionSummary:
+      (model.regions?.length ?? 0) > 0
+        ? `${model.global_endpoint ? "Global · " : ""}확인된 리전 ${model.regions!.length}개`
+        : meta.regionTier,
+    docsUrl: meta.regionDocsUrl,
+    docsLabel: meta.regionDocsLabel,
+  },
+  ...cspDeployments.map(dep => {
+    const cspLabel = CSP_REGION_DOCS[dep.provider].label;
+    const regionParts: string[] = [];
+    if (dep.global_endpoint) regionParts.push("Global");
+    if (dep.regions.length > 0) {
+      regionParts.push(`리전 ${dep.regions.length}개 (${dep.regions.slice(0, 4).join(", ")}${dep.regions.length > 4 ? " 외" : ""})`);
+    }
+    return {
+      key: dep.provider,
+      label: cspLabel,
+      dotProvider: dep.provider,
+      modelId: dep.model_id,
+      endpointUrl: dep.endpoint_url,
+      zdr: dep.zdr,
+      regionSummary: regionParts.length > 0 ? regionParts.join(" · ") : "공식 리전 지원표 참조",
+      docsUrl: dep.docs_url,
+      docsLabel: `${cspLabel} 공식 문서`,
+    };
+  }),
+];
+
 const regionSources: ProviderRegionSource[] = [
   {
     provider: model.provider,
@@ -97,16 +148,17 @@ const regionSources: ProviderRegionSource[] = [
 
 <Layout
   title={`${model.name} — 모델 카드 | llm.haje.dev`}
-  description={`${model.name} (${meta.label}) API 가격, 컨텍스트 한도, 모델 ID, 엔드포인트, Quickstart 코드 및 리전 정보`}
+  description={`${model.name} (${meta.label}) API 가격, ZDR 정책, 지원 리전 지도, 멀티 CSP 엔드포인트 및 Quickstart 코드`}
   apiLastUpdated={apiLastUpdated}
 >
-  <div class="space-y-6">
+  <div class="space-y-5">
     <nav aria-label="경로" class="text-muted-foreground flex items-center gap-2 text-xs">
       <a href="/pricing/" class="hover:text-accent underline-offset-4 hover:underline">API Pricing</a>
       <span>/</span>
       <span class="text-foreground font-medium">{model.name}</span>
     </nav>
 
+    <!-- Zone 1: Model Header + KPI Price Strip -->
     <section class="bg-surface rounded-md border p-5">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-2">
@@ -114,6 +166,16 @@ const regionSources: ProviderRegionSource[] = [
             <span class="dot" style={`background-color: var(--dot-${model.provider})`} />
             <h1 class="text-2xl font-bold tracking-tight">{model.name}</h1>
             <span class="tan-badge">{meta.label}</span>
+            {model.zdr && (
+              <span class:list={["rounded-full border px-2 py-0.5 text-[11px] font-semibold", ZDR_META[model.zdr.status].cls]}>
+                {ZDR_META[model.zdr.status].label}
+              </span>
+            )}
+            {cspDeployments.length > 0 && (
+              <span class="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+                +{cspDeployments.length} CSP
+              </span>
+            )}
             {model.shutdown_date && (
               <span
                 class:list={[
@@ -132,7 +194,7 @@ const regionSources: ProviderRegionSource[] = [
               {model.description}
             </p>
           )}
-          <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
             {model.max_context_tokens && (
               <span class="bg-muted rounded-xs border px-2 py-0.5 font-mono">
                 Context: {fmtContextWindow(model.max_context_tokens)} ({model.max_context_tokens.toLocaleString()} tok)
@@ -197,16 +259,16 @@ const regionSources: ProviderRegionSource[] = [
       </div>
       <div class="bg-surface rounded-md border p-3.5">
         <div class="text-muted-foreground text-[11px] font-semibold uppercase">Blended (3:1)</div>
-        <div class="mt-1 font-mono text-lg font-semibold text-[var(--badge-text)]">{fmtPrice(blended)}</div>
+        <div class="mt-1 font-mono text-lg font-semibold">{fmtPrice(blended)}</div>
       </div>
     </section>
 
     {model.long_context && (
-      <section class="bg-surface rounded-md border p-4">
-        <h2 class="text-muted-foreground mb-2 text-xs font-semibold uppercase">
-          Long Context 구간 (&gt;{Math.round(model.long_context.threshold_tokens / 1000)}K input tokens)
-        </h2>
-        <div class="flex flex-wrap gap-6 font-mono text-xs">
+      <section class="bg-surface flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs">
+        <span class="text-muted-foreground font-semibold uppercase">
+          Long Context (&gt;{Math.round(model.long_context.threshold_tokens / 1000)}K tokens)
+        </span>
+        <div class="flex flex-wrap gap-4 font-mono">
           <span>Input: <strong>{fmtPrice(model.long_context.input_price_per_mtok)}</strong></span>
           <span>Output: <strong>{fmtPrice(model.long_context.output_price_per_mtok)}</strong></span>
           <span>Cache Read: <strong>{fmtPrice(longCache)}</strong></span>
@@ -214,96 +276,128 @@ const regionSources: ProviderRegionSource[] = [
       </section>
     )}
 
+    <!-- Zone 2: Unified Deployment Channels (Direct + CSP Tabs) & Quickstart -->
     <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div class="bg-surface space-y-3 rounded-md border p-4">
-        <h2 class="text-muted-foreground text-xs font-semibold uppercase">모델 ID &amp; 엔드포인트</h2>
-        <dl class="space-y-2.5 text-xs">
-          <div>
-            <dt class="text-muted-foreground mb-1">API Model ID</dt>
-            <dd class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
-              <span class="truncate">{apiModelId}</span>
-              <button
-                type="button"
-                data-copy={apiModelId}
-                aria-label="API Model ID 복사"
-                class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
-              >
-                Copy
-              </button>
-            </dd>
-          </div>
-          {model.openrouter_id && (
-            <div>
-              <dt class="text-muted-foreground mb-1">OpenRouter ID</dt>
-              <dd class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
-                <span class="truncate">{model.openrouter_id}</span>
+      <div class="bg-surface space-y-3 rounded-md border p-4" data-tab-group="deploy">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-muted-foreground text-xs font-semibold uppercase">배포 엔드포인트 &amp; ZDR</h2>
+          {channelTabs.length > 1 && (
+            <div class="bg-muted inline-flex flex-wrap rounded-md border p-0.5 text-[11px]" role="tablist" aria-label="배포 채널 선택">
+              {channelTabs.map((ch, idx) => (
                 <button
                   type="button"
-                  data-copy={model.openrouter_id}
-                  aria-label="OpenRouter ID 복사"
+                  id={`deploy-tab-${ch.key}`}
+                  role="tab"
+                  tabindex={idx === 0 ? "0" : "-1"}
+                  aria-selected={idx === 0 ? "true" : "false"}
+                  aria-controls={`deploy-panel-${ch.key}`}
+                  data-tab-target={ch.key}
+                  class:list={[
+                    "tab-btn inline-flex items-center gap-1 rounded-xs px-2 py-0.5 font-medium",
+                    idx === 0 ? "bg-surface text-foreground" : "text-muted-foreground",
+                  ]}
+                >
+                  <span class="dot" style={`background-color: var(--dot-${ch.dotProvider})`} />
+                  <span>{ch.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {channelTabs.map((ch, idx) => (
+          <div
+            id={`deploy-panel-${ch.key}`}
+            role={channelTabs.length > 1 ? "tabpanel" : undefined}
+            aria-labelledby={channelTabs.length > 1 ? `deploy-tab-${ch.key}` : undefined}
+            data-tab-panel={ch.key}
+            class:list={["space-y-2.5 text-xs", idx > 0 && "hidden"]}
+          >
+            <div>
+              <div class="text-muted-foreground mb-1">{ch.key === "direct" ? "API Model ID" : `${ch.label} Model ID`}</div>
+              <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
+                <span class="truncate">{ch.modelId}</span>
+                <button
+                  type="button"
+                  data-copy={ch.modelId}
+                  aria-label={`${ch.label} Model ID 복사`}
                   class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
                 >
                   Copy
                 </button>
-              </dd>
+              </div>
             </div>
-          )}
-          <div>
-            <dt class="text-muted-foreground mb-1">Direct API Endpoint</dt>
-            <dd class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
-              <span class="break-all">{meta.endpointUrl}</span>
-              <button
-                type="button"
-                data-copy={meta.endpointUrl}
-                aria-label="Direct API Endpoint 복사"
-                class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
-              >
-                Copy
-              </button>
-            </dd>
-          </div>
-          {model.zdr && (
+
+            {ch.openrouterId && (
+              <div>
+                <div class="text-muted-foreground mb-1">OpenRouter ID</div>
+                <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
+                  <span class="truncate">{ch.openrouterId}</span>
+                  <button
+                    type="button"
+                    data-copy={ch.openrouterId}
+                    aria-label="OpenRouter ID 복사"
+                    class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div>
-              <dt class="text-muted-foreground mb-1">Zero Data Retention (ZDR)</dt>
-              <dd class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class:list={["rounded-full border px-2 py-0.5 text-[11px] font-semibold", ZDR_META[model.zdr.status].cls]}>
-                    {ZDR_META[model.zdr.status].label}
+              <div class="text-muted-foreground mb-1">Endpoint</div>
+              <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2.5 py-1.5 font-mono">
+                <span class="break-all">{ch.endpointUrl}</span>
+                <button
+                  type="button"
+                  data-copy={ch.endpointUrl}
+                  aria-label={`${ch.label} Endpoint 복사`}
+                  class="copy-btn text-accent shrink-0 text-[11px] font-semibold"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            {ch.zdr && (
+              <div class="bg-background space-y-1 rounded-xs border p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class:list={["rounded-full border px-2 py-0 text-[10px] font-semibold", ZDR_META[ch.zdr.status].cls]}>
+                    {ZDR_META[ch.zdr.status].label}
                   </span>
                   <a
-                    href={model.zdr.policy_url}
+                    href={ch.zdr.policy_url}
                     target="_blank"
                     rel="noopener"
-                    class="text-accent underline underline-offset-4"
+                    class="text-accent text-[11px] underline underline-offset-4"
                   >
-                    공식 ZDR 정책 확인
+                    공식 ZDR 정책
                   </a>
                 </div>
-                <p class="text-muted-foreground leading-relaxed">{model.zdr.note}</p>
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt class="text-muted-foreground mb-1">제공 리전 / CSP 안내</dt>
-            <dd class="space-y-1.5">
-              <p>{meta.regionTier}</p>
+                <p class="text-muted-foreground text-[11px] leading-relaxed">{ch.zdr.note}</p>
+              </div>
+            )}
+
+            <div class="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-[11px]">
+              <span class="font-mono">{ch.regionSummary}</span>
               <a
-                href={meta.regionDocsUrl}
+                href={ch.docsUrl}
                 target="_blank"
                 rel="noopener"
-                class="text-accent inline-block underline underline-offset-4"
+                class="text-accent font-medium underline underline-offset-4"
               >
-                {meta.regionDocsLabel}
+                {ch.docsLabel}
               </a>
-            </dd>
+            </div>
           </div>
-        </dl>
+        ))}
 
         {matchedOpen && (
           <div class="border-t pt-3">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span class="text-muted-foreground inline-flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase">
-                <span>CSP 서버리스 참고 가격 (기준일: {openLastUpdated})</span>
+                <span>CSP 서버리스 참고 단가 ({openLastUpdated})</span>
                 {openAgeDays !== null && openAgeDays > 30 && (
                   <span class="rounded-full border border-[var(--coyote-498-brand)] bg-[var(--warn-surface)] px-1.5 py-0 text-[10px] font-medium normal-case text-[var(--warn)]">
                     {openAgeDays}일 전
@@ -311,7 +405,7 @@ const regionSources: ProviderRegionSource[] = [
                 )}
               </span>
               <a href="/open-models/" class="text-accent text-[11px] underline underline-offset-4">
-                Open Models 전체 비교
+                Open Models 비교
               </a>
             </div>
             <div class="grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-3">
@@ -331,7 +425,7 @@ const regionSources: ProviderRegionSource[] = [
         )}
       </div>
 
-      <div class="bg-surface space-y-3 rounded-md border p-4">
+      <div class="bg-surface space-y-3 rounded-md border p-4" data-tab-group="snippet">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-muted-foreground text-xs font-semibold uppercase">Quickstart 사용 방법</h2>
           <div class="bg-muted inline-flex rounded-md border p-0.5 text-[11px]" role="tablist" aria-label="SDK 예제 언어">
@@ -342,8 +436,8 @@ const regionSources: ProviderRegionSource[] = [
               tabindex="0"
               aria-selected="true"
               aria-controls="panel-python"
-              data-snippet-tab="python"
-              class="snippet-tab bg-surface text-foreground rounded-xs px-2 py-0.5 font-medium"
+              data-tab-target="python"
+              class="tab-btn bg-surface text-foreground rounded-xs px-2 py-0.5 font-medium"
             >
               Python SDK
             </button>
@@ -354,15 +448,15 @@ const regionSources: ProviderRegionSource[] = [
               tabindex="-1"
               aria-selected="false"
               aria-controls="panel-curl"
-              data-snippet-tab="curl"
-              class="snippet-tab text-muted-foreground rounded-xs px-2 py-0.5 font-medium"
+              data-tab-target="curl"
+              class="tab-btn text-muted-foreground rounded-xs px-2 py-0.5 font-medium"
             >
               curl
             </button>
           </div>
         </div>
 
-        <div id="panel-python" role="tabpanel" aria-labelledby="tab-python" data-snippet-panel="python" class="relative">
+        <div id="panel-python" role="tabpanel" aria-labelledby="tab-python" data-tab-panel="python" class="relative">
           <button
             type="button"
             data-copy={snippets.python}
@@ -375,7 +469,7 @@ const regionSources: ProviderRegionSource[] = [
           <pre class="bg-muted overflow-x-auto rounded-xs border p-3 pr-16 font-mono text-xs leading-relaxed"><code>{snippets.python}</code></pre>
         </div>
 
-        <div id="panel-curl" role="tabpanel" aria-labelledby="tab-curl" data-snippet-panel="curl" class="relative hidden">
+        <div id="panel-curl" role="tabpanel" aria-labelledby="tab-curl" data-tab-panel="curl" class="relative hidden">
           <button
             type="button"
             data-copy={snippets.curl}
@@ -390,112 +484,16 @@ const regionSources: ProviderRegionSource[] = [
       </div>
     </section>
 
+    <!-- Zone 3: Natural Earth Region Map + Similar Alternatives -->
     <section class="bg-surface space-y-3 rounded-md border p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-muted-foreground text-xs font-semibold uppercase">지원 리전 엔드포인트 지도</h2>
-        <a
-          href={meta.regionDocsUrl}
-          target="_blank"
-          rel="noopener"
-          class="text-accent text-xs underline underline-offset-4"
-        >
-          {meta.regionDocsLabel}
+        <a href="/regions/" class="text-accent text-xs font-medium underline underline-offset-4">
+          전체 모델 리전 지도 보기 →
         </a>
       </div>
       <RegionMap sources={regionSources} />
     </section>
-
-    {cspDeployments.length > 0 && (
-      <section class="bg-surface space-y-3 rounded-md border p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-muted-foreground text-xs font-semibold uppercase">
-            추가 CSP 엔드포인트 ({cspDeployments.length}개 클라우드)
-          </h2>
-          <a href="/open-models/" class="text-accent text-xs underline underline-offset-4">
-            Open Models CSP 비교
-          </a>
-        </div>
-        <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
-          {cspDeployments.map(dep => {
-            const cspLabel = CSP_REGION_DOCS[dep.provider].label;
-            const zdrStyle = ZDR_META[dep.zdr.status];
-            return (
-              <div class="bg-background space-y-2.5 rounded-md border p-3.5 text-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 font-semibold">
-                    <span class="dot" style={`background-color: var(--dot-${dep.provider})`} />
-                    <span>{cspLabel}</span>
-                  </div>
-                  <a
-                    href={dep.docs_url}
-                    target="_blank"
-                    rel="noopener"
-                    class="text-accent text-[11px] font-medium underline underline-offset-4"
-                  >
-                    공식 CSP 문서
-                  </a>
-                </div>
-
-                <div class="space-y-1">
-                  <div class="text-muted-foreground text-[11px]">CSP Model ID</div>
-                  <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2 py-1 font-mono text-[11px]">
-                    <span class="truncate">{dep.model_id}</span>
-                    <button
-                      type="button"
-                      data-copy={dep.model_id}
-                      aria-label={`${cspLabel} Model ID 복사`}
-                      class="copy-btn text-accent shrink-0 font-semibold"
-                    >
-                      Copy
-                    </button>
-                  </div>
-                </div>
-
-                <div class="space-y-1">
-                  <div class="text-muted-foreground text-[11px]">Endpoint</div>
-                  <div class="bg-muted flex items-center justify-between gap-2 rounded-xs border px-2 py-1 font-mono text-[11px]">
-                    <span class="break-all">{dep.endpoint_url}</span>
-                    <button
-                      type="button"
-                      data-copy={dep.endpoint_url}
-                      aria-label={`${cspLabel} Endpoint 복사`}
-                      class="copy-btn text-accent shrink-0 font-semibold"
-                    >
-                      Copy
-                    </button>
-                  </div>
-                </div>
-
-                <div class="space-y-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class:list={["rounded-full border px-2 py-0 text-[10px] font-semibold", zdrStyle.cls]}>
-                      {zdrStyle.label}
-                    </span>
-                    <a
-                      href={dep.zdr.policy_url}
-                      target="_blank"
-                      rel="noopener"
-                      class="text-accent text-[11px] underline underline-offset-4"
-                    >
-                      ZDR 정책
-                    </a>
-                  </div>
-                  <p class="text-muted-foreground text-[11px] leading-relaxed">{dep.zdr.note}</p>
-                </div>
-
-                <div class="text-muted-foreground border-t pt-2 font-mono text-[10px]">
-                  {dep.global_endpoint && <span>Global</span>}
-                  {dep.global_endpoint && dep.regions.length > 0 && <span> · </span>}
-                  {dep.regions.length > 0
-                    ? <span>리전 {dep.regions.length}개 ({dep.regions.slice(0, 4).join(", ")}{dep.regions.length > 4 ? " 외" : ""})</span>
-                    : !dep.global_endpoint && <span>공식 리전표 참조</span>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    )}
 
     <section class="bg-surface rounded-md border p-4">
       <h2 class="text-muted-foreground mb-3 text-xs font-semibold uppercase">유사 단가 대안 모델</h2>
@@ -517,6 +515,7 @@ const regionSources: ProviderRegionSource[] = [
         ))}
       </div>
     </section>
+
     <div id="copy-status" role="status" aria-live="polite" class="sr-only"></div>
   </div>
 
@@ -542,39 +541,44 @@ const regionSources: ProviderRegionSource[] = [
         });
       });
 
-      const tabs = Array.from(document.querySelectorAll(".snippet-tab"));
-      const activateTab = (tab, moveFocus) => {
-        const target = tab.getAttribute("data-snippet-tab");
-        tabs.forEach(t => {
-          const active = t === tab;
-          t.setAttribute("aria-selected", String(active));
-          t.setAttribute("tabindex", active ? "0" : "-1");
-          t.classList.toggle("bg-surface", active);
-          t.classList.toggle("text-foreground", active);
-          t.classList.toggle("text-muted-foreground", !active);
-        });
-        document.querySelectorAll("[data-snippet-panel]").forEach(panel => {
-          panel.classList.toggle("hidden", panel.getAttribute("data-snippet-panel") !== target);
-        });
-        if (moveFocus) tab.focus();
-      };
+      document.querySelectorAll("[data-tab-group]").forEach(group => {
+        const tabs = Array.from(group.querySelectorAll(".tab-btn"));
+        const panels = Array.from(group.querySelectorAll("[data-tab-panel]"));
+        if (tabs.length < 2) return;
 
-      tabs.forEach((tab, idx) => {
-        tab.addEventListener("click", () => activateTab(tab, false));
-        tab.addEventListener("keydown", e => {
-          if (e.key === "ArrowRight") {
-            e.preventDefault();
-            activateTab(tabs[(idx + 1) % tabs.length], true);
-          } else if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            activateTab(tabs[(idx - 1 + tabs.length) % tabs.length], true);
-          } else if (e.key === "Home") {
-            e.preventDefault();
-            activateTab(tabs[0], true);
-          } else if (e.key === "End") {
-            e.preventDefault();
-            activateTab(tabs[tabs.length - 1], true);
-          }
+        const activateTab = (tab, moveFocus) => {
+          const target = tab.getAttribute("data-tab-target");
+          tabs.forEach(t => {
+            const active = t === tab;
+            t.setAttribute("aria-selected", String(active));
+            t.setAttribute("tabindex", active ? "0" : "-1");
+            t.classList.toggle("bg-surface", active);
+            t.classList.toggle("text-foreground", active);
+            t.classList.toggle("text-muted-foreground", !active);
+          });
+          panels.forEach(panel => {
+            panel.classList.toggle("hidden", panel.getAttribute("data-tab-panel") !== target);
+          });
+          if (moveFocus) tab.focus();
+        };
+
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener("click", () => activateTab(tab, false));
+          tab.addEventListener("keydown", e => {
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              activateTab(tabs[(idx + 1) % tabs.length], true);
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              activateTab(tabs[(idx - 1 + tabs.length) % tabs.length], true);
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              activateTab(tabs[0], true);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              activateTab(tabs[tabs.length - 1], true);
+            }
+          });
         });
       });
     })();

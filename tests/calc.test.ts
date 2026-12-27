@@ -15,7 +15,8 @@ import {
   rowsToMarkdown,
 } from "../src/lib/calc.ts";
 import fs from "node:fs";
-import { lookupRegion, projectLatLon } from "../src/lib/regions.ts";
+import { lookupRegion, projectLatLon, projectMapPoint, WORLD_MAP_BOUNDS } from "../src/lib/regions.ts";
+import { getWorldLandPath } from "../src/lib/world-map.ts";
 import {
   buildQuickstartSnippets,
   deriveApiModelId,
@@ -267,5 +268,17 @@ test("region registry resolves every region code in prices.json and projects val
     const pt = projectLatLon(meta.lat, meta.lon, 800, 380);
     assert.ok(pt.x >= 0 && pt.x <= 800);
     assert.ok(pt.y >= 0 && pt.y <= 380);
+    const mapPt = projectMapPoint(meta.lat, meta.lon);
+    assert.ok(mapPt.x >= 0 && mapPt.x <= WORLD_MAP_BOUNDS.width);
+    assert.ok(mapPt.y >= 0 && mapPt.y <= WORLD_MAP_BOUNDS.height);
+  }
+  const landPath = getWorldLandPath();
+  assert.ok(landPath.startsWith("M") && landPath.length > 5000);
+  // Confirm Antarctica crop (no y >= height on bottom border) and no cross-map antimeridian line streaks.
+  const lineSteps = [...landPath.matchAll(/L(\d+),(\d+)/g)];
+  assert.ok(lineSteps.length > 500);
+  for (let i = 1; i < lineSteps.length; i++) {
+    const y = Number(lineSteps[i][2]);
+    assert.ok(y >= 0 && y <= WORLD_MAP_BOUNDS.height);
   }
 });

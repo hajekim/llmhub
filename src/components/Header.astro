@@ -44,6 +44,13 @@ const isActive = (href: string) => {
       >
         Open Models
       </a>
+      <a
+        href="/regions/"
+        aria-current={isActive("/regions") ? "page" : undefined}
+        class:list={["hover:text-accent text-sm font-medium transition-colors", { "active-nav text-accent": isActive("/regions") }]}
+      >
+        Regions
+      </a>
 
       <button
         id="theme-btn"
