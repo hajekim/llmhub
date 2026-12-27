@@ -179,4 +179,4 @@ python3 scripts/validate_data.py
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)
