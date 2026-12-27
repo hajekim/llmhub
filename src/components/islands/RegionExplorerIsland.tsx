@@ -6,6 +6,7 @@ import {
   type AnyProvider,
 } from "../../lib/calc.ts";
 import { lookupRegion, projectMapPoint, WORLD_MAP_BOUNDS } from "../../lib/regions.ts";
+import type { MultiRegionKey } from "../../lib/world-map.ts";
 import type { ZdrInfo } from "../../schemas/pricing.ts";
 
 export interface RegionExplorerModel {
@@ -25,17 +26,23 @@ export interface RegionExplorerModel {
 
 interface Props {
   landPath: string;
+  multiRegionPaths: Record<MultiRegionKey, string>;
   models: RegionExplorerModel[];
 }
 
 type CloudFilter = "aws" | "gcp" | "azure";
 const CLOUD_FILTERS: CloudFilter[] = ["aws", "gcp", "azure"];
+const MULTI_REGION_ORDER: MultiRegionKey[] = ["us", "eu", "apac"];
 
 // Google Gemini direct API runs on Google Cloud Vertex AI, so merge "google" and "gcp" under one GCP cloud filter.
 function toCloudFilter(provider: AnyProvider): CloudFilter | null {
   if (provider === "google" || provider === "gcp") return "gcp";
   if (provider === "aws" || provider === "azure") return provider;
   return null;
+}
+
+function isMultiRegionKey(code: string): code is MultiRegionKey {
+  return code === "us" || code === "eu" || code === "apac";
 }
 
 const ZDR_LABELS: Record<ZdrInfo["status"], string> = {
@@ -45,33 +52,39 @@ const ZDR_LABELS: Record<ZdrInfo["status"], string> = {
   unknown: "Unverified",
 };
 
-interface RegionPinGroup {
-  key: string;
-  codes: string[];
-  labels: string[];
-  area: string;
-  x: number;
-  y: number;
-  isMultiRegion: boolean;
-  providers: AnyProvider[];
-  entries: {
-    modelId: string;
-    modelName: string;
-    baseProvider: AnyProvider;
-    channelProvider: AnyProvider;
-    blended: number;
-    zdrStatus: ZdrInfo["status"];
-    regionCode: string;
-  }[];
+interface RegionEntry {
+  modelId: string;
+  modelName: string;
+  baseProvider: AnyProvider;
+  channelProvider: AnyProvider;
+  blended: number;
+  zdrStatus: ZdrInfo["status"];
 }
 
-export default function RegionExplorerIsland({ landPath, models }: Props) {
+interface SelectableRegion {
+  key: string;
+  kind: "global" | "multi" | "single";
+  code: string;
+  label: string;
+  area: string;
+  multiKey?: MultiRegionKey;
+  x?: number;
+  y?: number;
+  providers: AnyProvider[];
+  entries: RegionEntry[];
+}
+
+export default function RegionExplorerIsland({
+  landPath,
+  multiRegionPaths,
+  models,
+}: Props) {
   const [query, setQuery] = useState("");
   const [selectedClouds, setSelectedClouds] = useState<Set<CloudFilter>>(
     () => new Set(CLOUD_FILTERS),
   );
   const [zdrOnly, setZdrOnly] = useState(false);
-  const [selectedPinKey, setSelectedPinKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const { width: W, height: H } = WORLD_MAP_BOUNDS;
   const latLines = useMemo(() => [60, 30, 0, -30].map(lat => projectMapPoint(lat, 0, W, H).y), []);
@@ -89,11 +102,14 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
     });
   };
 
-  const { pins, globalModels } = useMemo(() => {
+  const { globalZone, multiZones, singlePins } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const map = new Map<string, RegionPinGroup>();
-    const globals: { id: string; name: string; provider: AnyProvider; blended: number; zdrStatus: ZdrInfo["status"] }[] = [];
     const allCloudsActive = selectedClouds.size === CLOUD_FILTERS.length;
+
+    const globalEntries: RegionEntry[] = [];
+    const globalProviders: AnyProvider[] = [];
+    const multiMap = new Map<MultiRegionKey, SelectableRegion>();
+    const pinMap = new Map<string, SelectableRegion>();
 
     for (const m of models) {
       if (q) {
@@ -102,7 +118,6 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
       }
 
       const blended = blended3to1(m.inputPrice, m.outputPrice);
-      let matchedGlobalZdr: ZdrInfo["status"] | null = null;
 
       for (const ch of m.channels) {
         const matchesZdr =
@@ -112,9 +127,21 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         if (!matchesZdr) continue;
 
         const cloud = toCloudFilter(ch.provider);
+        const channelProv: AnyProvider = cloud ?? ch.provider;
         const matchesGlobalCloud = cloud !== null ? selectedClouds.has(cloud) : allCloudsActive;
-        if (ch.globalEndpoint && matchesGlobalCloud && matchedGlobalZdr === null) {
-          matchedGlobalZdr = ch.zdrStatus;
+
+        if (ch.globalEndpoint && matchesGlobalCloud) {
+          if (!globalProviders.includes(channelProv)) globalProviders.push(channelProv);
+          if (!globalEntries.some(e => e.modelId === m.id && e.channelProvider === channelProv)) {
+            globalEntries.push({
+              modelId: m.id,
+              modelName: m.name,
+              baseProvider: m.provider,
+              channelProvider: channelProv,
+              blended,
+              zdrStatus: ch.zdrStatus,
+            });
+          }
         }
 
         if (cloud === null || !selectedClouds.has(cloud)) continue;
@@ -122,26 +149,58 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         for (const code of ch.regions) {
           const meta = lookupRegion(code);
           if (!meta) continue;
+
+          if (isMultiRegionKey(meta.code)) {
+            let zone = multiMap.get(meta.code);
+            if (!zone) {
+              zone = {
+                key: `multi:${meta.code}`,
+                kind: "multi",
+                code: meta.code,
+                label: meta.label,
+                area: meta.area,
+                multiKey: meta.code,
+                providers: [],
+                entries: [],
+              };
+              multiMap.set(meta.code, zone);
+            }
+            if (!zone.providers.includes(cloud)) zone.providers.push(cloud);
+            if (!zone.entries.some(e => e.modelId === m.id && e.channelProvider === cloud)) {
+              zone.entries.push({
+                modelId: m.id,
+                modelName: m.name,
+                baseProvider: m.provider,
+                channelProvider: cloud,
+                blended,
+                zdrStatus: ch.zdrStatus,
+              });
+            }
+            continue;
+          }
+
           const { x, y } = projectMapPoint(meta.lat, meta.lon, W, H);
-          const coordKey = `${Math.round(x / 6)}_${Math.round(y / 6)}`;
-          let group = map.get(coordKey);
+          const coordKey = `pin:${Math.round(x / 6)}_${Math.round(y / 6)}`;
+          let group = pinMap.get(coordKey);
           if (!group) {
             group = {
               key: coordKey,
-              codes: [],
-              labels: [],
+              kind: "single",
+              code: meta.code,
+              label: meta.label,
               area: meta.area,
               x,
               y,
-              isMultiRegion: Boolean(meta.isMultiRegion),
               providers: [],
               entries: [],
             };
-            map.set(coordKey, group);
+            pinMap.set(coordKey, group);
+          } else {
+            const codes = group.code.split(" / ");
+            if (!codes.includes(meta.code)) group.code = [...codes, meta.code].join(" / ");
+            const labels = group.label.split(" · ");
+            if (!labels.includes(meta.label)) group.label = [...labels, meta.label].join(" · ");
           }
-          if (!group.codes.includes(meta.code)) group.codes.push(meta.code);
-          if (!group.labels.includes(meta.label)) group.labels.push(meta.label);
-          if (meta.isMultiRegion) group.isMultiRegion = true;
           if (!group.providers.includes(cloud)) group.providers.push(cloud);
           if (!group.entries.some(e => e.modelId === m.id && e.channelProvider === cloud)) {
             group.entries.push({
@@ -151,36 +210,55 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
               channelProvider: cloud,
               blended,
               zdrStatus: ch.zdrStatus,
-              regionCode: meta.code,
             });
           }
         }
       }
-
-      if (matchedGlobalZdr !== null) {
-        globals.push({
-          id: m.id,
-          name: m.name,
-          provider: m.provider,
-          blended,
-          zdrStatus: matchedGlobalZdr,
-        });
-      }
     }
 
-    const sortedPins = Array.from(map.values()).sort((a, b) => b.entries.length - a.entries.length);
-    return { pins: sortedPins, globalModels: globals };
+    const gZone: SelectableRegion | null =
+      globalEntries.length > 0
+        ? {
+            key: "global",
+            kind: "global",
+            code: "global",
+            label: "Global Endpoint",
+            area: "Auto-routed Worldwide",
+            providers: globalProviders,
+            entries: globalEntries,
+          }
+        : null;
+
+    const sortedMulti = MULTI_REGION_ORDER
+      .map(k => multiMap.get(k))
+      .filter((z): z is SelectableRegion => z !== undefined);
+
+    const sortedPins = Array.from(pinMap.values()).sort(
+      (a, b) => b.entries.length - a.entries.length,
+    );
+
+    return { globalZone: gZone, multiZones: sortedMulti, singlePins: sortedPins };
   }, [models, query, selectedClouds, zdrOnly]);
 
-  const activePin = useMemo(
-    () => pins.find(p => p.key === selectedPinKey) ?? pins[0] ?? null,
-    [pins, selectedPinKey],
-  );
+  const allRegions = useMemo(() => {
+    const list: SelectableRegion[] = [];
+    if (globalZone) list.push(globalZone);
+    list.push(...multiZones, ...singlePins);
+    return list;
+  }, [globalZone, multiZones, singlePins]);
 
-  const uniqueModelCountInActivePin = useMemo(() => {
-    if (!activePin) return 0;
-    return new Set(activePin.entries.map(e => e.modelId)).size;
-  }, [activePin]);
+  const activeRegion = useMemo(() => {
+    const matched = allRegions.find(r => r.key === selectedKey);
+    if (matched) return matched;
+    return multiZones[0] ?? singlePins[0] ?? globalZone ?? null;
+  }, [allRegions, selectedKey, multiZones, singlePins, globalZone]);
+
+  const uniqueModelCountInActive = useMemo(() => {
+    if (!activeRegion) return 0;
+    return new Set(activeRegion.entries.map(e => e.modelId)).size;
+  }, [activeRegion]);
+
+  const isGlobalSelected = activeRegion?.key === "global";
 
   return (
     <div class="space-y-4">
@@ -245,7 +323,7 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         <section class="bg-surface space-y-3 rounded-md border p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              Region Distribution ({pins.length} {pins.length === 1 ? "point" : "points"})
+              Region Distribution ({multiZones.length} {multiZones.length === 1 ? "zone" : "zones"} · {singlePins.length} {singlePins.length === 1 ? "point" : "points"})
             </h2>
           </div>
 
@@ -267,21 +345,62 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
 
               <path
                 d={landPath}
-                fill="var(--muted)"
-                stroke="var(--border)"
-                stroke-width="0.7"
+                fill={isGlobalSelected ? "var(--ranger-green-brand)" : "var(--muted)"}
+                fill-opacity={isGlobalSelected ? "0.24" : "1"}
+                stroke={isGlobalSelected ? "var(--accent)" : "var(--border)"}
+                stroke-width={isGlobalSelected ? "1.1" : "0.7"}
                 stroke-linejoin="round"
               />
 
-              {pins.map(pin => {
-                const isSelected = activePin?.key === pin.key;
+              {multiZones.map(zone => {
+                const isSelected = activeRegion?.key === zone.key;
+                const modelCount = new Set(zone.entries.map(e => e.modelId)).size;
+                const d = zone.multiKey ? multiRegionPaths[zone.multiKey] : "";
+                if (!d) return null;
+                const fill =
+                  zone.providers.length === 1
+                    ? `var(--dot-${zone.providers[0]})`
+                    : "var(--ranger-green-brand)";
+                const label = `${zone.code} (${zone.label}) — ${modelCount} ${modelCount === 1 ? "model" : "models"}`;
+
+                return (
+                  <path
+                    key={zone.key}
+                    d={d}
+                    fill={fill}
+                    fill-opacity={isSelected ? "0.4" : "0.16"}
+                    stroke={isSelected ? "var(--accent)" : fill}
+                    stroke-width={isSelected ? "1.6" : "0.8"}
+                    stroke-opacity={isSelected ? "1" : "0.55"}
+                    stroke-linejoin="round"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={label}
+                    aria-pressed={isSelected}
+                    class="cursor-pointer transition-opacity hover:opacity-90"
+                    onClick={() => setSelectedKey(zone.key)}
+                    onFocus={() => setSelectedKey(zone.key)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedKey(zone.key);
+                      }
+                    }}
+                  >
+                    <title>{label}</title>
+                  </path>
+                );
+              })}
+
+              {singlePins.map(pin => {
+                const isSelected = activeRegion?.key === pin.key;
                 const modelCount = new Set(pin.entries.map(e => e.modelId)).size;
                 const r = Math.min(8.5, 4.5 + Math.sqrt(modelCount) * 0.75);
                 const dotColor =
                   pin.providers.length === 1
                     ? `var(--dot-${pin.providers[0]})`
                     : "var(--ranger-green-brand)";
-                const label = `${pin.codes.join(" / ")} (${pin.labels.join(" · ")}) — ${modelCount} ${modelCount === 1 ? "model" : "models"}`;
+                const label = `${pin.code} (${pin.label}) — ${modelCount} ${modelCount === 1 ? "model" : "models"}`;
 
                 return (
                   <g key={pin.key}>
@@ -309,12 +428,12 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
                       aria-pressed={isSelected}
                       style={{ transformBox: "fill-box", transformOrigin: "center" }}
                       class="cursor-pointer transition-transform hover:scale-125 focus-visible:scale-125"
-                      onClick={() => setSelectedPinKey(pin.key)}
-                      onFocus={() => setSelectedPinKey(pin.key)}
+                      onClick={() => setSelectedKey(pin.key)}
+                      onFocus={() => setSelectedKey(pin.key)}
                       onKeyDown={e => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          setSelectedPinKey(pin.key);
+                          setSelectedKey(pin.key);
                         }
                       }}
                     >
@@ -326,25 +445,25 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
             </svg>
           </div>
 
-          {pins.length > 0 ? (
+          {allRegions.length > 0 ? (
             <div class="flex flex-wrap gap-1.5">
-              {pins.map(pin => {
-                const isSelected = activePin?.key === pin.key;
-                const modelCount = new Set(pin.entries.map(e => e.modelId)).size;
+              {allRegions.map(reg => {
+                const isSelected = activeRegion?.key === reg.key;
+                const modelCount = new Set(reg.entries.map(e => e.modelId)).size;
                 return (
                   <button
-                    key={pin.key}
+                    key={reg.key}
                     type="button"
                     aria-pressed={isSelected}
-                    onClick={() => setSelectedPinKey(pin.key)}
+                    onClick={() => setSelectedKey(reg.key)}
                     class={`inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 font-mono text-[11px] transition-colors ${
                       isSelected
                         ? "border-[var(--badge-border)] bg-[var(--tan-499-surface)] text-[var(--badge-text)] font-semibold"
                         : "bg-background text-foreground hover:bg-muted"
                     }`}
                   >
-                    <span>{pin.codes.join(" / ")}</span>
-                    <span class="text-muted-foreground font-sans text-[10px]">{pin.labels.join(" · ")}</span>
+                    <span>{reg.code}</span>
+                    <span class="text-muted-foreground font-sans text-[10px]">{reg.label}</span>
                     <span class="text-muted-foreground text-[10px]">({modelCount})</span>
                   </button>
                 );
@@ -358,24 +477,26 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
         </section>
 
         <aside class="bg-surface flex flex-col rounded-md border p-4">
-          {activePin ? (
+          {activeRegion ? (
             <>
               <div class="border-b pb-2.5" aria-live="polite">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h2 class="font-mono text-sm font-semibold">
-                    {activePin.codes.join(" / ")}
+                    {activeRegion.code}
                   </h2>
-                  <span class="tan-badge">{uniqueModelCountInActivePin} {uniqueModelCountInActivePin === 1 ? "model" : "models"}</span>
+                  <span class="tan-badge">
+                    {uniqueModelCountInActive} {uniqueModelCountInActive === 1 ? "model" : "models"}
+                  </span>
                 </div>
                 <p class="text-muted-foreground mt-0.5 text-xs">
-                  {activePin.labels.join(" · ")} · {activePin.area}
+                  {activeRegion.label} · {activeRegion.area}
                 </p>
               </div>
 
               <ul class="mt-3 max-h-[380px] space-y-2 overflow-y-auto pr-1">
-                {activePin.entries.map(entry => (
+                {activeRegion.entries.map(entry => (
                   <li
-                    key={`${entry.modelId}-${entry.channelProvider}-${entry.regionCode}`}
+                    key={`${entry.modelId}-${entry.channelProvider}`}
                     class="bg-background hover:border-[var(--badge-border)] rounded-xs border p-2.5 text-xs transition-colors"
                   >
                     <div class="flex items-center justify-between gap-2">
@@ -411,33 +532,6 @@ export default function RegionExplorerIsland({ landPath, models }: Props) {
           )}
         </aside>
       </div>
-
-      <section class="bg-surface rounded-md border p-4">
-        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-muted-foreground text-xs font-semibold uppercase">
-            Global Endpoint Models ({globalModels.length})
-          </h2>
-        </div>
-        {globalModels.length > 0 ? (
-          <div class="flex flex-wrap gap-1.5">
-            {globalModels.map(m => (
-              <a
-                key={m.id}
-                href={`/models/${m.id}/`}
-                class="bg-background hover:border-[var(--badge-border)] hover:text-accent inline-flex items-center gap-1.5 rounded-xs border px-2 py-1 text-xs transition-colors"
-              >
-                <span class="dot" style={{ backgroundColor: `var(--dot-${m.provider})` }} />
-                <span class="font-medium">{m.name}</span>
-                <span class="text-muted-foreground font-mono text-[10px]">{fmtPrice(m.blended)}</span>
-              </a>
-            ))}
-          </div>
-        ) : (
-          <p class="text-muted-foreground py-3 text-center text-xs">
-            No global endpoint models match the current filters.
-          </p>
-        )}
-      </section>
     </div>
   );
 }

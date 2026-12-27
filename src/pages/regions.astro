@@ -4,10 +4,11 @@ import RegionExplorerIsland, {
   type RegionExplorerModel,
 } from "../components/islands/RegionExplorerIsland.tsx";
 import { loadCatalog } from "../lib/data.ts";
-import { getWorldLandPath } from "../lib/world-map.ts";
+import { getMultiRegionPaths, getWorldLandPath } from "../lib/world-map.ts";
 
 const catalog = loadCatalog();
 const landPath = getWorldLandPath();
+const multiRegionPaths = getMultiRegionPaths();
 
 const explorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m => ({
   id: m.id,
@@ -39,5 +40,10 @@ const explorerModels: RegionExplorerModel[] = catalog.activeDirectModels.map(m =
   apiLastUpdated={catalog.apiLastUpdated}
 >
   <h1 class="sr-only">Global LLM Region Map</h1>
-  <RegionExplorerIsland client:load landPath={landPath} models={explorerModels} />
+  <RegionExplorerIsland
+    client:load
+    landPath={landPath}
+    multiRegionPaths={multiRegionPaths}
+    models={explorerModels}
+  />
 </Layout>
