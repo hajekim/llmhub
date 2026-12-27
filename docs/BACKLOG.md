@@ -38,6 +38,52 @@ Small fixes that touch 1 or 2 files go straight to commit and PR. Only multi-mod
 
 ---
 
+## Epic E5: Per-Model ZDR, Supported Region Endpoints, and Region Map
+
+**Scope**: Show verified Zero Data Retention (ZDR) status and supported regional endpoints on every model card, and plot supported regions on a zero-CDN world map.
+
+### Story S5.1: Schema and verified data for per-model ZDR and supported regions
+- **Problem**: Model cards currently show only provider-level region links (`PROVIDER_META[provider].regionDocsUrl`) and no ZDR policy status. Enterprise teams need per-model ZDR eligibility, policy caveats (contract tier, caching, or batch exclusions), and exact supported regions.
+- **Tasks**:
+  - [ ] **T5.1.1**: Extend `DirectModelSchema` in `src/schemas/pricing.ts` and `scripts/validate_data.py` with optional `zdr` (`status`: `supported`, `enterprise_only`, `unsupported`, `unknown`; `policy_url`; `note`) and `regions` (array of verified region codes plus `global_endpoint` boolean).
+    - `verify`: `python3 scripts/validate_data.py && npm run build` exit `0`.
+  - [ ] **T5.1.2**: Add a static region metadata registry (`src/lib/regions.ts`) mapping canonical region codes (for example, `us-central1`, `asia-northeast3`, `europe-west4`, `us-east-1`, `global`) to display names, geo coordinates (`lat`, `lon`), and provider labels.
+    - `verify`: `npm test` verifies every region code referenced in `prices.json` resolves in `src/lib/regions.ts`.
+  - [ ] **T5.1.3**: Add a Python enrichment script (`scripts/scrape_regions.py`) or parser module that extracts verified per-model supported regions and official ZDR policy links from provider docs without guessing unconfirmed values.
+    - `verify`: `pytest scripts/test_regions.py -v` passes offline HTML fixture tests and confirms unknown entries stay `unknown` rather than being guessed.
+
+### Story S5.2: Zero-CDN SVG world map and ZDR display on Model Cards
+- **Problem**: Long lists of cloud region codes are hard to scan for data residency decisions. External map libraries (Leaflet, Mapbox) would break the zero-CDN constraint.
+- **Tasks**:
+  - [ ] **T5.2.1**: Build a lightweight inline SVG world map component (`src/components/charts/RegionMap.tsx` or `.astro`) with Tactical Earth Triad theme tokens, plotted region markers from `src/lib/regions.ts`, hover/focus tooltips, and a screen-reader-accessible region list fallback (`role="group"`).
+    - `verify`: `npm run build` exits `0` and `grep -rn 'cdn\|unpkg\|leaflet\|mapbox' dist/` returns 0 matches.
+  - [ ] **T5.2.2**: Render the ZDR status badge (with caveat note and official policy link) and the supported-region map inside `src/pages/models/[id].astro` while keeping zero client islands or minimal hydration footprint.
+    - `verify`: `npm run build` builds all model cards with 0 errors and passes WCAG AA contrast and keyboard focus checks.
+
+---
+
+## Epic E6: Multi-CSP Endpoint Discovery (ZDR, Endpoints, and Official CSP Docs)
+
+**Scope**: Discover additional CSP endpoints (AWS Bedrock, GCP Vertex AI / Model Garden, Azure AI Foundry) for each direct-API model, and publish verified CSP ZDR status, regional endpoints, and per-model official CSP documentation links.
+
+### Story S6.1: Discover and verify additional CSP endpoints per model
+- **Problem**: Many frontier direct-API models (such as Claude 4.6-5.6 on AWS Bedrock and GCP Vertex AI, GPT models on Azure AI Foundry, and Grok 4.x on AWS, GCP, and Azure) are also served through cloud providers. Today, model cards only cross-reference models already listed in `open-models.json`.
+- **Tasks**:
+  - [ ] **T6.1.1**: Define a `csp_deployments` schema in `src/schemas/pricing.ts` and `scripts/validate_data.py` storing per-CSP entries (`provider`: `aws`, `gcp`, `azure`; `model_id`; `endpoint_url`; `regions`; `zdr`; `docs_url`).
+    - `verify`: `python3 scripts/validate_data.py && npm run build` exit `0`.
+  - [ ] **T6.1.2**: Add a discovery script (`scripts/discover_csp_endpoints.py`) that cross-checks active direct models against LiteLLM CSP keys and official AWS Bedrock, GCP Vertex AI, and Azure AI Foundry model tables to find additional CSP deployments and official CSP model doc URLs.
+    - `verify`: `pytest scripts/test_csp_discovery.py -v` passes offline fixture tests, and live verification confirms HTTP 200 on every emitted `docs_url`.
+
+### Story S6.2: Render multi-CSP ZDR, endpoints, and official docs on Model Cards
+- **Problem**: Users deploying in enterprise cloud environments need to compare Direct API vs AWS Bedrock, GCP Vertex AI, and Azure AI Foundry endpoints, ZDR terms, supported regions, and official CSP docs on one page.
+- **Tasks**:
+  - [ ] **T6.2.1**: Add a multi-CSP deployment section in `src/pages/models/[id].astro` showing each verified CSP's copyable model ID, endpoint URL, ZDR status badge, official CSP model docs link, and supported regions.
+    - `verify`: `npm run build` exits `0` and built model cards for multi-CSP models (for example, `claude-sonnet-4-6`, `grok-4-7`) render verified CSP blocks with unique copy button `aria-label`s.
+  - [ ] **T6.2.2**: Plot CSP regions alongside Direct API regions on the E5 region map with provider color coding and a provider filter toggle when multiple CSPs exist.
+    - `verify`: `npm run build && npm test` exit `0` with zero broken links in `dist/`.
+
+---
+
 ## Completed Epics
 
 - **E1 (`b249277`)**: Astro 7 rebuild, `haje.dev` theme, static model cards, `llm.haje.dev` deployment.
