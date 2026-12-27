@@ -344,7 +344,7 @@ export default function CalculatorIsland({
         </td>
         <td class="num px-2.5 py-2">
           {isBest ? (
-            <span class="tan-badge">Best</span>
+            <span class="tan-badge">Cheapest</span>
           ) : minTotal > 0 ? (
             <span class="text-muted-foreground font-mono text-[11px]">{(cost.totalCost / minTotal).toFixed(1)}x</span>
           ) : (
@@ -809,7 +809,7 @@ export default function CalculatorIsland({
                       </button>
                     </th>
                   ))}
-                  <th class="px-2.5 py-2.5 text-right">vs Best</th>
+                  <th class="px-2.5 py-2.5 text-right">vs Cheapest</th>
                 </tr>
               </thead>
               <tbody>
