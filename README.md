@@ -1,89 +1,182 @@
 # LLMHub
 
-LLM API 가격을 비교하고 모델별 엔드포인트·리전·단가 카드를 확인하는 정적 웹사이트입니다.
+LLMHub is a static website for comparing LLM API pricing, Zero Data Retention (ZDR) policies, multi-cloud endpoints, and supported regions.
 
-**https://llm.haje.dev**
-
----
-
-## 주요 기능
-
-### 1. 비용 계산기 (`/`)
-- 입력·출력 토큰(Per Request x Volume / Raw Total), Prompt Cache Hit Rate(0-90%), Batch API(-50%) 기준 비용 시뮬레이션
-- 워크로드 프리셋(Chat QA / RAG / Code Agent / Long Doc), 최대 4개 모델 상단 Pin 비교, Markdown 표 복사(Copy MD), URL 상태 공유(Share URL)
-- Long Context 구간 자동 판별 및 수동 전환(Gemini >200K, GPT >272K)
-- Zero-CDN 경량 HTML 누적 바 차트(Linear / Log)
-
-### 2. 전체 가격표 (`/pricing/`)
-- Anthropic · OpenAI · Google · xAI 활성 모델 전체 목록 및 Input · Output · Cache Read · Blended(3:1) 단가($/MTok)
-- Input vs Output SVG 산점도(Log / Linear, 4x 기준선, 키보드·클릭 포커스로 테이블 행 이동)
-- Shutdown 예정 모델 배지 및 30일 이내 종료 임박 경고 배너(이미 종료되거나 Deprecated된 모델은 자동 숨김)
-
-### 3. 오픈 모델 CSP 비교 (`/open-models/`)
-- AWS Bedrock · GCP Model Garden · Azure AI Foundry 서버리스 엔드포인트 3사 비교 매트릭스
-- Blended(3:1) / Input / Output 기준별 최저가 CSP 강조 및 절감률(`-XX%`) 표기
-- 오픈 모델 데이터 기준일 별도 표기 및 30일 초과 시 시점 차이 경고
-
-### 4. 모델 카드 (`/models/[id]/`)
-- 44개 활성 직접 API 모델 각각의 정적 상세 페이지
-- 모델 요약·모달리티·컨텍스트·Knowledge Cutoff, Short/Long 단가표, 공식 API Model ID·엔드포인트·원클릭 cURL/Python 스니펫(복사 지원)
-- 모델별 공식 문서·공식 리전 정책 링크 및 유사 단가 대안 모델 탐색
+**Live site:** https://llm.haje.dev
 
 ---
 
-## 기술 스택
+## Features
 
-- **프레임워크**: Astro 7 (정적 빌드) · Preact Islands (`client:load`) · TypeScript · Zod
-- **스타일**: Tailwind CSS v4 · `haje.dev` Tactical Earth Triad 테마(Light/Dark, Google Sans Code 셀프호스팅 + Pretendard 로컬 우선 시스템 한글 폰트)
-- **차트**: 외부 CDN 없는 경량 내장 컴포넌트(`SvgBarChart` HTML 바 차트, `SvgScatterPlot` SVG 산점도)
-- **데이터 파이프라인**: Python (`scripts/scrape_prices.py`, `scripts/lifecycle.py`, `scripts/update_open_models.py`, `scripts/validate_data.py`) + GitHub Actions 주간 PR 자동화 (공식 라이프사이클·Deprecation 자동 추적: Google `model-versions`, OpenAI `deprecations`, Anthropic `model-deprecations`)
-- **배포**: GitHub Pages (`llm.haje.dev`)
+### 1. Cost Calculator (`/`)
+- Simulates API cost from input tokens, output tokens, request volume (Per Request or Raw Total), Prompt Cache hit rate (0-90%), and Batch API (-50%) discounts.
+- Includes workload presets (Chat QA, RAG, Code Agent, Long Doc), up to 4 pinned models, Markdown table export (`Copy MD`), and URL state sharing (`Share URL`).
+- Detects long-context tiers automatically in Per Request mode (for example, Gemini >200K and GPT >272K) with manual Short/Auto/Long override.
+- Renders a Zero-CDN stacked bar chart (`SvgBarChart`) with Linear and Log scales and a `vs Cheapest` multiplier column.
+
+### 2. API Pricing (`/pricing/`)
+- Lists all 44 active direct-API models from Anthropic, OpenAI, Google, and xAI with Input, Output, Cache Read, and Blended (3:1) rates in `$/MTok`.
+- Plots an interactive Input vs Output scatter chart (`SvgScatterPlot`) with Log and Linear scales and a `4x` reference line.
+- Shows shutdown dates, highlights models ending within 30 days, and hides deprecated or expired models.
+
+### 3. Open Models (`/open-models/`)
+- Compares serverless on-demand pricing across AWS Bedrock, GCP Model Garden, and Azure AI Foundry for 34 active open models (35 catalog entries across Meta, Mistral, DeepSeek, Qwen, Gemma, and Grok).
+- Highlights the lowest-cost CSP by Blended (3:1), Input, or Output rate and shows percentage savings.
+- Displays the open-model dataset timestamp separately and warns when data is older than 30 days.
+
+### 4. Region Map (`/regions/`)
+- Maps supported cloud regions and ZDR availability across all active models on one world map.
+- Renders single regions as city pins, multi-regions (`us`, `eu`, `apac`) as merged country or continent polygons, and `global` as a full-world landmass highlight.
+- Filters by search query, cloud provider (`AWS`, `GCP`, `Azure`), and ZDR status (`All`, `ZDR`), and shows matching models in the right sidebar.
+
+### 5. Model Cards (`/models/[id]/`)
+- Builds one static detail page for each active direct-API model.
+- Shows model summary, context window, modalities, knowledge cutoff, Short and Long pricing, copyable API Model IDs, endpoints, and Python SDK / `curl` quickstart snippets.
+- Separates Direct API and extra CSP deployments (AWS Bedrock, GCP Model Garden, Azure AI Foundry) into tabs with ZDR policy links, official docs, a per-model region map, and similar-priced alternatives.
 
 ---
 
-## 가격 출처
+## Architecture
 
-| 프로바이더 | 출처 |
-|-----------|------|
-| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing |
-| OpenAI | https://developers.openai.com/api/docs/pricing |
-| Google (Gemini) | https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing |
-| xAI | https://docs.x.ai/developers/models |
-| AWS Bedrock | https://aws.amazon.com/bedrock/pricing/ |
-| GCP Model Garden | https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing |
-| Azure AI Foundry | https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/deepseek/#pricing |
+LLMHub builds all HTML, CSS, SVG maps, and model pages at build time. The site runs on GitHub Pages with no backend server and no third-party CDN assets.
+
+```mermaid
+flowchart LR
+  S["Official Pricing, Lifecycle, Locations, LiteLLM"] --> P["Python Data Pipeline (scripts/)"]
+  P --> D["JSON Data Layer (prices.json, open-models.json)"]
+  D --> Z["Zod Schema Validation + Astro 7 Build"]
+  M["world-atlas 110m TopoJSON"] --> Z
+  Z --> B["Static dist/ (49 HTML pages + Preact Islands)"]
+  B --> G["GitHub Pages (llm.haje.dev)"]
+```
+
+### Runtime and Styling Stack
+- **Framework:** Astro 7 (default static output), Preact Islands (`client:load`), TypeScript, and Zod.
+- **Styling:** Tailwind CSS v4 with the `haje.dev` Tactical Earth Triad Light/Dark theme.
+- **Zero-CDN Assets:** Bundles `Google Sans Code` locally during the Astro build. Charts (`SvgBarChart`, `SvgScatterPlot`) use plain HTML and inline SVG with zero external chart libraries.
+- **Build-Time World Map:** Generates the landmass SVG path and merged `us`, `eu`, and `apac` polygons from `world-atlas` and `topojson-client` (`devDependencies` only) in `src/lib/world-map.ts`. No map tiles or GeoJSON files ship to the browser.
+
+### Repository Layout
+
+| Path | Role |
+| :--- | :--- |
+| `prices.json` | Canonical catalog of direct-API models, pricing, lifecycle dates, ZDR policies, regions, and CSP deployments |
+| `open-models.json` | Serverless open-model pricing matrix across AWS Bedrock, GCP Model Garden, and Azure AI Foundry |
+| `HISTORY.md` | Append-only log of automated price and lifecycle changes |
+| `scripts/` | Python scrapers, lifecycle sync, deployment enrichment, open-model updater, schema validator, and pytest suites |
+| `src/schemas/pricing.ts` | Build-time Zod schemas validating `prices.json` and `open-models.json` |
+| `src/lib/` | Pure TypeScript modules for catalog loading and Zod validation (`data.ts`), cost math (`calc.ts`), URL state (`url-state.ts`), endpoints and docs (`endpoints.ts`), region coordinates (`regions.ts`), and SVG map generation (`world-map.ts`) |
+| `src/components/islands/` | Preact interactive islands for Calculator, API Pricing, Open Models, and Region Explorer |
+| `src/components/charts/` | Zero-CDN bar chart, scatter plot, and model-card region map |
+| `src/pages/` | Static Astro routes (`/`, `/pricing/`, `/open-models/`, `/regions/`, `/models/[id]/`, `/404.html`) |
+| `.github/workflows/` | PR and push validation (`ci.yml`), automated weekly data refresh (`update-prices.yml`), and GitHub Pages deploy (`deploy.yml`) |
 
 ---
 
-## 로컬 개발 및 검증
+## Data Collection and Management
 
-Node.js `>=22.23.4`과 Python 3.12 이상이 필요합니다.
+Data updates follow a deterministic five-stage Python pipeline. Each script writes only the fields it owns and keeps existing verified data if an upstream source fails.
+
+### Pipeline Stages
+
+| Order | Script | Responsibility |
+| :--- | :--- | :--- |
+| 1 | `scripts/scrape_prices.py` | Scrapes official HTML pricing tables for Anthropic, OpenAI, and Google, fetches xAI (Grok) pricing from OpenRouter, enriches metadata (`openrouter_id`, context window, descriptions, modalities, knowledge cutoff) from OpenRouter, guards against `>80%` price swings (`--allow-anomalies` to override), merges into `prices.json`, prepends to `HISTORY.md`, and writes `price_changes.txt` |
+| 2 | `scripts/lifecycle.py` | Called by `scrape_prices.py`. Tracks official deprecation and shutdown dates from Google `model-versions`, OpenAI `deprecations`, and Anthropic `model-deprecations`. Marks expired models `deprecated: true` and flags unscraped active models with `[REVIEW]` |
+| 3 | `scripts/enrich_deployments.py` | Parses Google Cloud `locations` HTML tables for Vertex AI regions, queries LiteLLM for AWS Bedrock, GCP Vertex AI, and Azure AI Foundry deployments, maps AWS `au.*` profiles to `ap-southeast-2`, and attaches verified ZDR policies and CSP docs URLs |
+| 4 | `scripts/update_open_models.py` | Updates `open-models.json` from LiteLLM using an explicit per-model key registry. Holds anomalous price swings above `5.0x` (`--force` to override) and preserves existing `sources` and notes |
+| 5 | `scripts/validate_data.py` | Enforces required keys, numeric bounds, and pricing invariants (`output >= input`, `cache_read <= input`, valid `long_context`, valid `zdr` and `csp_deployments`) before build |
+
+### Data Integrity Rules
+- **Anomaly Guards:** `scrape_prices.py` aborts on empty provider results, `output < input`, or `>80%` price swings unless `--allow-anomalies` is set. `update_open_models.py` holds price swings above `5.0x` and keeps the previous price unless `--force` is set.
+- **Fail-Safe Degradation:** Network errors in `lifecycle.py` or `enrich_deployments.py` log a warning and keep previously verified regions, shutdown dates, and CSP deployments intact.
+- **No Silent Deprecation Drops:** Active models missing from scraped vendor tables are not auto-deleted. They appear under `[REVIEW]` in the PR body for manual review.
+- **Region Registry Guard:** `tests/calc.test.ts` checks that every region code in `prices.json` resolves in `src/lib/regions.ts` (`REGION_CATALOG`). If a cloud provider adds a new unmapped region code, CI fails fast so coordinates can be added before release.
+- **Dual Validation:** Data passes both `scripts/validate_data.py` (Python) and `src/schemas/pricing.ts` (TypeScript Zod during `npm run build`).
+
+### Upstream Sources
+
+| Provider / Source | URL |
+| :--- | :--- |
+| Anthropic Pricing | https://platform.claude.com/docs/en/about-claude/pricing |
+| OpenAI Pricing | https://developers.openai.com/api/docs/pricing |
+| Google Vertex AI Pricing | https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing |
+| Google Vertex AI Locations | https://docs.cloud.google.com/gemini/platform/resources/locations |
+| xAI Models and Pricing | https://docs.grok.com/developers/models |
+| AWS Bedrock Pricing | https://aws.amazon.com/bedrock/pricing/ |
+| Azure AI Foundry Pricing | https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/ |
+| LiteLLM Model Catalog | https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json |
+| OpenRouter Models API | https://openrouter.ai/api/v1/models |
+
+---
+
+## Automated Workflows
+
+Three GitHub Actions workflows manage CI validation, data updates, and site publishing.
+
+### 1. Continuous Integration (`.github/workflows/ci.yml`)
+- **Trigger:** Runs on every `push` and `pull_request` to `main`.
+- **Execution Steps:**
+  1. Installs pinned Python 3.12 dependencies (`requests==2.32.3`, `beautifulsoup4==4.13.4`, `pytest==8.3.5`), runs all 4 pytest suites, and runs `scripts/validate_data.py`.
+  2. Installs Node 22 dependencies (`npm ci`) and runs `npm test` and `npm run build`.
+
+### 2. Weekly Data Refresh (`.github/workflows/update-prices.yml`)
+- **Schedule:** Runs every Monday at `01:00 UTC` (`10:00 KST`) and supports manual runs via `workflow_dispatch`.
+- **Execution Steps:**
+  1. Installs pinned Python packages (`requests`, `beautifulsoup4`, `pytest`) and runs all 4 pytest suites.
+  2. Runs `scrape_prices.py --write-summary`, `enrich_deployments.py`, `update_open_models.py --write-summary`, and `validate_data.py`.
+  3. Installs Node dependencies (`npm ci`) and runs `npm test` and `npm run build`.
+  4. Checks `git diff` across `prices.json`, `open-models.json`, and `HISTORY.md`. Exits cleanly if nothing changed.
+  5. Pushes changes to branch `chore/prices-YYYY-MM-DD` and opens or updates a Pull Request against `main` with full change summaries and `[REVIEW]` items.
+- **Review Gate:** The workflow never pushes directly to `main`. A maintainer reviews and merges the PR to publish updates.
+
+### 3. Site Deployment (`.github/workflows/deploy.yml`)
+- **Trigger:** Runs on push to `main` (ignoring `docs/**`) or manual `workflow_dispatch`.
+- **Execution Steps:**
+  1. Re-runs all Python pytest suites and `scripts/validate_data.py`.
+  2. Runs `npm ci`, `npm test`, and `npm run build` (`astro check && astro build`).
+  3. Uploads `dist/` as a Pages artifact and deploys to GitHub Pages (`https://llm.haje.dev`).
+
+---
+
+## Local Development and Verification
+
+Requires Node.js `>=22.23.4` and Python `3.12+`.
 
 ```bash
-# 의존성 설치 및 개발 서버
+# Install Node dependencies and start dev server
 npm ci
 npm run dev
 
-# 타입 체크 + 정적 빌드 (dist/)
-npm run build
-
-# 단위 테스트 (Node test runner)
+# Run TypeScript unit tests
 npm test
 
-# Python 스크래퍼·라이프사이클·오픈 모델 갱신 테스트 및 스키마 검증
-pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py -v
+# Type-check and build static site into dist/
+npm run build
+
+# Install pinned Python dependencies
+python3 -m pip install requests==2.32.3 beautifulsoup4==4.13.4 pytest==8.3.5
+
+# Run all Python unit tests and schema validation
+pytest scripts/test_scraper.py scripts/test_open_models.py scripts/test_lifecycle.py scripts/test_deployments.py -v
+python3 scripts/validate_data.py
+
+# Run the full data refresh pipeline locally
+python3 scripts/scrape_prices.py --write-summary
+python3 scripts/enrich_deployments.py
+python3 scripts/update_open_models.py --write-summary
 python3 scripts/validate_data.py
 ```
 
 ---
 
-## 문서
+## Documentation
 
-- [시스템 스펙 (SPEC.md)](docs/SPEC.md): 라우트·런타임 경계, `prices.json` / `open-models.json` 스키마 불변식, 프로바이더별 ID·공식 문서 URL·비용 계산 규칙, 주간 자동화 파이프라인 및 검증 게이트
-- [엔지니어링 백로그 (BACKLOG.md)](docs/BACKLOG.md): 3개 이상 모듈에 걸치는 대형 변경용 경량 Epic-Story-Task 백로그
+- [System Specification (docs/SPEC.md)](docs/SPEC.md): Route contracts, runtime boundaries, schema invariants, pricing math, and verification gates.
+- [Engineering Backlog (docs/BACKLOG.md)](docs/BACKLOG.md): Epic-Story-Task backlog for multi-module work.
 
 ---
 
-## 라이선스
+## License
 
 [MIT](LICENSE)
