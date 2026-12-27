@@ -287,13 +287,12 @@ export default function PricingIsland({ models }: Props) {
               ))}
               <th class="px-3 py-2.5 text-right">Long Context</th>
               <th class="px-3 py-2.5 text-right">Shutdown</th>
-              <th class="px-3 py-2.5 text-right">Card</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={9} class="text-muted-foreground px-4 py-8 text-center text-xs">
+                <td colSpan={8} class="text-muted-foreground px-4 py-8 text-center text-xs">
                   No API models match your filters.
                 </td>
               </tr>
@@ -310,7 +309,10 @@ export default function PricingIsland({ models }: Props) {
                     <td class="px-3 py-2.5">
                       <div class="flex items-center gap-2">
                         <span class="dot" style={{ backgroundColor: `var(--dot-${m.provider})` }} />
-                        <a href={`/models/${m.id}/`} class="hover:text-accent font-medium underline-offset-4 hover:underline">
+                        <a
+                          href={`/models/${m.id}/`}
+                          class="font-medium underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                        >
                           {m.name}
                         </a>
                         <span class="text-muted-foreground text-[11px]">{PROVIDER_LABELS[m.provider]}</span>
@@ -346,14 +348,6 @@ export default function PricingIsland({ models }: Props) {
                       ) : (
                         <span class="text-muted-foreground">—</span>
                       )}
-                    </td>
-                    <td class="px-3 py-2.5 text-right">
-                      <a
-                        href={`/models/${m.id}/`}
-                        class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-xs border px-2 py-0.5 text-[11px] font-medium"
-                      >
-                        Details
-                      </a>
                     </td>
                   </tr>
                 );

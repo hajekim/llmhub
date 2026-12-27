@@ -305,7 +305,10 @@ export default function CalculatorIsland({
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="dot" style={{ backgroundColor: `var(--dot-${dotKey})` }} />
             {m.detailSlug ? (
-              <a href={`/models/${m.detailSlug}/`} class="hover:text-accent font-medium underline-offset-4 hover:underline">
+              <a
+                href={`/models/${m.detailSlug}/`}
+                class="font-medium underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+              >
                 {m.name}
               </a>
             ) : (
@@ -344,18 +347,6 @@ export default function CalculatorIsland({
             <span class="tan-badge">Best</span>
           ) : minTotal > 0 ? (
             <span class="text-muted-foreground font-mono text-[11px]">{(cost.totalCost / minTotal).toFixed(1)}x</span>
-          ) : (
-            <span class="text-muted-foreground">—</span>
-          )}
-        </td>
-        <td class="px-2.5 py-2 text-right">
-          {m.detailSlug ? (
-            <a
-              href={`/models/${m.detailSlug}/`}
-              class="bg-background hover:border-[var(--badge-border)] hover:text-accent rounded-xs border px-2 py-0.5 text-[11px] font-medium"
-            >
-              Card
-            </a>
           ) : (
             <span class="text-muted-foreground">—</span>
           )}
@@ -819,13 +810,12 @@ export default function CalculatorIsland({
                     </th>
                   ))}
                   <th class="px-2.5 py-2.5 text-right">vs Best</th>
-                  <th class="px-2.5 py-2.5 text-right">Card</th>
                 </tr>
               </thead>
               <tbody>
                 {displaySorted.length === 0 ? (
                   <tr>
-                    <td colSpan={8} class="text-muted-foreground px-4 py-8 text-center text-xs">
+                    <td colSpan={7} class="text-muted-foreground px-4 py-8 text-center text-xs">
                       No models match your filters. Try adjusting the search or provider toggles.
                     </td>
                   </tr>
