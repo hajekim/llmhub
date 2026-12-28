@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-29 (화) 08:43 KST
+
+**실행 상태:** 성공  
+**이전 커밋:** `8cbcd16` — 롤백: `git checkout 8cbcd16 -- prices.json`  
+**수집 현황:** Anthropic 23개 · OpenAI 4개 · Google 18개 · xAI 6개 (총 64개)  
+**가격 변동:** 5건
+
+### 변동 내역
+
+| 모델 | 구분 | 이전 | 이후 | 변동률 |
+|------|------|-----:|-----:|-------:|
+| Gemini 2.5 Flash Lite | 상태 | — | shutdown_date 2026-10-16→2026-10-20 | — |
+| Gemini 2.5 Flash | 상태 | — | shutdown_date 2026-10-16→2026-10-20 | — |
+| Gemini 2.5 Pro | 상태 | — | shutdown_date 2026-10-16→2026-10-20 | — |
+| Claude Sonnet 4.5 | 상태 | — | shutdown_date 2026-09-29→2026-11-30 | — |
+| Claude Opus 4.5 | 상태 | — | shutdown_date 2026-11-24→2027-01-22 | — |
+
+---
+
 ## 2026-12-25 (금) 17:51 KST
 
 **실행 상태:** 성공  
